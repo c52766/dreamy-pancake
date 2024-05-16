@@ -1,0 +1,2 @@
+; This shows "hello_world" on your terminal
+(print 'hello_world)

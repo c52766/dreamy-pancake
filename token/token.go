@@ -1,0 +1,121 @@
+package token
+
+import (
+	"strconv"
+)
+
+type TokenKind int
+
+const (
+	// エラー時に使用される、構造体のデフォルト値
+	zero TokenKind = iota
+
+	// Token.valueは使用しない
+	LeftParen
+
+	// Token.valueは使用しない
+	RightParen
+
+	// Token.valueは使用しない
+	Quote
+
+	// Token.valueは使用しない
+	EOF
+
+	// Token.valueの型は
+	//	int64
+	Integer
+
+	// Token.valueの型は
+	//	string
+	Symbol
+)
+
+func (t TokenKind) String() string {
+	switch t {
+	case LeftParen:
+		return "LeftParen"
+
+	case RightParen:
+		return "RightParen"
+
+	case Quote:
+		return "Quote"
+
+	case EOF:
+		return "EOF"
+
+	case Integer:
+		return "Integer"
+
+	case Symbol:
+		return "Symbol"
+
+	default:
+		return strconv.Itoa(int(t))
+	}
+}
+
+type Token struct {
+	kind     TokenKind
+	value    any
+	position int
+}
+
+var Zero = Token{kind: zero}
+
+func NewLeftParen(pos int) Token {
+	return Token{kind: LeftParen, position: pos}
+}
+
+func NewRightParen(pos int) Token {
+	return Token{kind: RightParen, position: pos}
+}
+
+func NewQuote(pos int) Token {
+	return Token{kind: Quote, position: pos}
+}
+
+func NewEOF(pos int) Token {
+	return Token{kind: EOF, position: pos}
+}
+
+func NewInteger(pos int, value int64) Token {
+	return Token{kind: Integer, value: value, position: pos}
+}
+
+func NewSymbol(pos int, value string) Token {
+	return Token{kind: Symbol, value: value, position: pos}
+}
+
+func (t Token) Kind() TokenKind {
+	return t.kind
+}
+
+func (t Token) Value() any {
+	return t.value
+}
+
+func (t Token) Position() int {
+	return t.position
+}
+
+func (t Token) ExpectInteger() (int64, bool) {
+	if t.kind != Integer {
+		return 0, false
+	}
+
+	return t.value.(int64), true
+}
+
+func (t Token) ExpectSymbol() (string, bool) {
+	if t.kind != Symbol {
+		return "", false
+	}
+
+	return t.value.(string), true
+}
+
+func (t Token) Is(kind TokenKind) bool {
+	return t.kind == kind
+}
