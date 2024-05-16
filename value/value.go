@@ -19,6 +19,8 @@ const (
 	Function
 	// .Value は空
 	Nil
+	// .Value は空
+	True
 )
 
 type Value struct {
@@ -31,7 +33,7 @@ type ConsCell struct {
 	Cdr *Value
 }
 
-type FunctionValue = func([]*Value) *Value
+type FunctionValue = func([]*Value) (*Value, error)
 
 func NewInteger(value int64) *Value {
 	return &Value{type_: Integer, value: value}
@@ -51,6 +53,10 @@ func NewFunction(value FunctionValue) *Value {
 
 func NewNil() *Value {
 	return &Value{type_: Nil}
+}
+
+func NewTrue() *Value {
+	return &Value{type_: True}
 }
 
 func (v *Value) Type() Type {
@@ -74,6 +80,9 @@ func (v *Value) String() string {
 
 	case Nil:
 		return "<nil>"
+
+	case True:
+		return "<true>"
 
 	case Cons:
 		head, _ := v.ExpectCons()
@@ -152,49 +161,4 @@ func (lhs *Value) Equals(rhs *Value) bool {
 	}
 
 	return lhs.value == rhs.value
-}
-
-func (v *Value) Car() (*Value, error) {
-	cons, err := v.ExpectCons()
-	if err != nil {
-		return nil, err
-	}
-
-	return cons.Car, nil
-}
-
-func (v *Value) Cdr() (*Value, error) {
-	cons, err := v.ExpectCons()
-	if err != nil {
-		return nil, err
-	}
-
-	return cons.Cdr, nil
-}
-
-func (v *Value) ToSlice() ([]*Value, error) {
-	result := []*Value{}
-
-	for v.ExpectNil() != nil {
-		cons, err := v.ExpectCons()
-		if err != nil {
-			return nil, fmt.Errorf("invalid list: %w", err)
-		}
-
-		result = append(result, cons.Car)
-
-		v = cons.Cdr
-	}
-
-	return result, nil
-}
-
-func FromSlice(slice []*Value) *Value {
-	head := NewNil()
-
-	for i := len(slice) - 1; 0 <= i; i-- {
-		head = NewCons(slice[i], head)
-	}
-
-	return head
 }
