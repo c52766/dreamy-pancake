@@ -51,7 +51,7 @@ func TestValueEquals(t *testing.T) {
 	assert.False(t, v.NewInteger(1).Equals(v.NewInteger(2)))
 	assert.False(t, v.NewSymbol("a").Equals(v.NewSymbol("b")))
 	assert.False(t, v.NewInteger(1).Equals(v.NewSymbol("a")))
-	fn := func(v *v.Value) *v.Value { return v }
+	fn := func(v []*v.Value) *v.Value { return v[0] }
 	assert.False(t, v.NewFunction(fn).Equals(v.NewFunction(fn)))
 }
 

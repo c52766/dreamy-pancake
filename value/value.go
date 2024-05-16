@@ -31,7 +31,7 @@ type ConsCell struct {
 	Cdr *Value
 }
 
-type FunctionValue = func(*Value) *Value
+type FunctionValue = func([]*Value) *Value
 
 func NewInteger(value int64) *Value {
 	return &Value{type_: Integer, value: value}
