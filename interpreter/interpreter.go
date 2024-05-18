@@ -10,23 +10,23 @@ import (
 )
 
 type Computer struct {
-	variables map[string]*v.Value
+	variables []map[string]*v.Value
 }
 
 func New() *Computer {
 	return &Computer{
-		variables: make(map[string]*v.Value),
+		variables: []map[string]*v.Value{map[string]*v.Value{}},
 	}
 }
 
 func (c *Computer) ImportBuiltin() {
 	for k, v := range builtin.Functions {
-		c.variables[k] = v
+		c.variables[0][k] = v
 	}
 }
 
 func (c *Computer) AddGlobal(name string, value *v.Value) {
-	c.variables[name] = value
+	c.variables[0][name] = value
 }
 
 var errUndefinedKeyword = errors.New("errUndefinedKeyword")
@@ -65,8 +65,26 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if err != nil {
 			return nil, err
 		}
-		c.variables[name] = value
+		c.variables[len(c.variables)-1][name] = value
 		return value, nil
+
+	case "lambda":
+		if len(arguments) < 2 {
+			return nil, fmt.Errorf("missing parameters or function body")
+		}
+		paramValues, err := valueutil.ToSlice(arguments[0])
+		if err != nil {
+			return nil, fmt.Errorf("parameter is not a list")
+		}
+		params := []string{}
+		for _, p := range paramValues {
+			val, err := p.ExpectSymbol()
+			if err != nil {
+				return nil, fmt.Errorf("parameter list should contain only symbols: %v is not a symbol", p)
+			}
+			params = append(params, val)
+		}
+		return v.NewLambda(params, arguments[1:]), nil
 
 	default:
 		return nil, errUndefinedKeyword
@@ -84,8 +102,8 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 
 	// 先頭の要素は関数とみなされる
 	// まず特殊形式か確認し、違うなら評価後の値を関数とみなし実行する
-	function, _ := valueutil.Car(list)
-	if symbol, err := function.ExpectSymbol(); err == nil {
+	calleeName, _ := valueutil.Car(list)
+	if symbol, err := calleeName.ExpectSymbol(); err == nil {
 		result, err := c.evalSpecialForm(symbol, arguments)
 		if !errors.Is(err, errUndefinedKeyword) {
 			return result, err
@@ -100,7 +118,7 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 		}
 	}
 
-	function, err = c.Eval(function)
+	function, err := c.Eval(calleeName)
 	if err != nil {
 		return nil, err
 	}
@@ -109,6 +127,29 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	case v.Function:
 		f, _ := function.ExpectFunction()
 		return f(arguments)
+
+	case v.Lambda:
+		c.variables = append(c.variables, map[string]*v.Value{})
+		l, _ := function.ExpectLambda()
+		if len(arguments) < len(l.Parameters) {
+			return nil, fmt.Errorf("too few arguments to call %v (at least %v required)", calleeName, len(l.Parameters))
+		}
+		for i, p := range l.Parameters {
+			c.variables[len(c.variables)-1][p] = arguments[i]
+		}
+		var last *v.Value
+		for _, p := range l.Program {
+			var err error
+			last, err = c.Eval(p)
+			if err != nil {
+				c.variables = c.variables[:len(c.variables)-1]
+				return nil, err
+			}
+		}
+		if last == nil {
+			return nil, fmt.Errorf("invalid lambda %v", calleeName)
+		}
+		return last, nil
 
 	default:
 		return nil, fmt.Errorf("%v is not a keyword or function: %w", function, err)
@@ -122,11 +163,17 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 
 	case v.Symbol:
 		symbol, _ := expression.ExpectSymbol()
-		result, ok := c.variables[symbol]
-		if !ok {
-			return nil, fmt.Errorf("undefined variable %v", symbol)
+		// current scope
+		result, ok := c.variables[len(c.variables)-1][symbol]
+		if ok {
+			return result, nil
 		}
-		return result, nil
+		// global
+		result, ok = c.variables[0][symbol]
+		if ok {
+			return result, nil
+		}
+		return nil, fmt.Errorf("undefined variable %v", symbol)
 
 	case v.Cons:
 		return c.evalList(expression)

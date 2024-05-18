@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	v "github.com/c52766/dreamy-pancake/value"
+	"github.com/c52766/dreamy-pancake/valueutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -50,6 +51,15 @@ func TestValueStringStringWithDoubleQuote(t *testing.T) {
 	value := v.NewString(`hoge"hoge`)
 
 	assert.Equal(t, `"hoge\"hoge"`, value.String())
+}
+
+func TestValueLambdaString(t *testing.T) {
+	value := v.NewLambda([]string{}, []*v.Value{
+		valueutil.FromSlice([]*v.Value{v.NewSymbol("setq"), v.NewSymbol("foo"), v.NewInteger(42)}),
+		v.NewSymbol("foo"),
+	})
+
+	assert.Equal(t, `<lambda>`, value.String())
 }
 
 func TestValueEquals(t *testing.T) {

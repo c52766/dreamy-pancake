@@ -23,6 +23,8 @@ const (
 	True
 	// .Value は string
 	String
+	// .Value は LambdaValue
+	Lambda
 )
 
 type Value struct {
@@ -36,6 +38,11 @@ type ConsCell struct {
 }
 
 type FunctionValue = func([]*Value) (*Value, error)
+
+type LambdaValue struct {
+	Parameters []string
+	Program    []*Value
+}
 
 func NewInteger(value int64) *Value {
 	return &Value{type_: Integer, value: value}
@@ -63,6 +70,10 @@ func NewTrue() *Value {
 
 func NewString(value string) *Value {
 	return &Value{type_: String, value: value}
+}
+
+func NewLambda(params []string, program []*Value) *Value {
+	return &Value{type_: Lambda, value: LambdaValue{Parameters: params, Program: program}}
 }
 
 func (v *Value) Type() Type {
@@ -108,6 +119,9 @@ func (v *Value) String() string {
 
 	case String:
 		return strconv.Quote(v.value.(string))
+
+	case Lambda:
+		return "<lambda>"
 	}
 
 	panic(fmt.Sprintf("invalid _Type value %v", v.type_))
@@ -161,6 +175,14 @@ func (v *Value) ExpectString() (string, error) {
 	return v.value.(string), nil
 }
 
+func (v *Value) ExpectLambda() (LambdaValue, error) {
+	if v.type_ != Lambda {
+		return LambdaValue{}, errors.New("not Lambda")
+	}
+
+	return v.value.(LambdaValue), nil
+}
+
 func (lhs *Value) Equals(rhs *Value) bool {
 	if lhs.type_ != rhs.type_ {
 		return false
@@ -175,6 +197,11 @@ func (lhs *Value) Equals(rhs *Value) bool {
 		l, _ := lhs.ExpectCons()
 		r, _ := rhs.ExpectCons()
 		return l.Car.Equals(r.Car) && l.Cdr.Equals(r.Cdr)
+	}
+
+	if lhs.type_ == Lambda {
+		// ひとまずFunctionと同じ挙動にしておく
+		return false
 	}
 
 	return lhs.value == rhs.value

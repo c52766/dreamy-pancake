@@ -35,3 +35,23 @@ func TestSpecialFormSetq(t *testing.T) {
 	_, e = run(t, "(setq 42 foo)")
 	assert.NotEqual(t, nil, e)
 }
+
+func TestSpecialFormLambda(t *testing.T) {
+	v, e := run(t, "((lambda () 42))")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(42)))
+
+	// with arguments
+	v, e = run(t, "((lambda (a) a) 'foo)")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewSymbol("foo")))
+
+	// named
+	v, e = run(t, "(setq fn (lambda () 1)) (fn)")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(1)))
+
+	// too few
+	_, e = run(t, "(setq fn (lambda (a b) ())) (fn 1)")
+	assert.NotEqual(t, nil, e)
+}
