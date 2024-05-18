@@ -27,6 +27,29 @@ const (
 	Lambda
 )
 
+func (t Type) String() string {
+	switch t {
+	case Integer:
+		return "Integer"
+	case Symbol:
+		return "Symbol"
+	case Cons:
+		return "Cons"
+	case Function:
+		return "Function"
+	case Nil:
+		return "Nil"
+	case True:
+		return "True"
+	case String:
+		return "String"
+	case Lambda:
+		return "Lambda"
+	default:
+		return fmt.Sprintf("Type(%v)", int(t))
+	}
+}
+
 type Value struct {
 	type_ Type
 	value any
