@@ -148,8 +148,10 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			}
 		}
 		if result == nil {
+			c.variables = c.variables[:len(c.variables)-1]
 			return nil, fmt.Errorf("invalid lambda %v", calleeName)
 		}
+		c.variables = c.variables[:len(c.variables)-1]
 		return result, nil
 
 	default:
