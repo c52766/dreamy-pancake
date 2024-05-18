@@ -28,7 +28,7 @@ func New(input string) *Tokenizer {
 
 var (
 	rInteger = regexp.MustCompile(`^[0-9]+`)
-	rSymbol  = regexp.MustCompile(`^[a-zA-Z_@][a-zA-Z0-9_@]*`)
+	rSymbol  = regexp.MustCompile(`^[a-zA-Z_@%&*+/<=>^|-][a-zA-Z0-9_@%&*+/<=>^|-]*`)
 )
 
 // ファイル先頭から数えたバイト数
