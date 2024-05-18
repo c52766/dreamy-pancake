@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	v "github.com/c52766/dreamy-pancake/value"
+	"github.com/c52766/dreamy-pancake/valueutil"
 )
 
 var Functions map[string]*v.Value = map[string]*v.Value{
@@ -30,5 +31,5 @@ func Equals(args []*v.Value) (*v.Value, error) {
 		return nil, fmt.Errorf("equals requires 2 arguments: %v", args)
 	}
 
-	return v.FromBool(args[0].Equals(args[1])), nil
+	return valueutil.FromBool(args[0].Equals(args[1])), nil
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/c52766/dreamy-pancake/interpreter/builtin"
 	v "github.com/c52766/dreamy-pancake/value"
+	"github.com/c52766/dreamy-pancake/valueutil"
 )
 
 type Computer struct {
@@ -36,7 +37,7 @@ func (c *Computer) evalKeyword(name string, arguments []*v.Value) (*v.Value, err
 		if len(arguments) < 2 || 3 < len(arguments) {
 			return nil, fmt.Errorf("if requires from 2 to 3 arguments")
 		}
-		if arguments[0].IsTruthy() {
+		if valueutil.IsTruthy(arguments[0]) {
 			result, err := c.Eval(arguments[1])
 			return result, err
 		} else if len(arguments) == 3 {
@@ -60,15 +61,15 @@ func (c *Computer) evalKeyword(name string, arguments []*v.Value) (*v.Value, err
 // 第1引数はvalue.Listでなければならない
 func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	// 引数部分をスライスに変換する(評価はまだしない)
-	argumentsValue, _ := list.Cdr()
-	arguments, err := argumentsValue.ToSlice()
+	argumentsValue, _ := valueutil.Cdr(list)
+	arguments, err := valueutil.ToSlice(argumentsValue)
 	if err != nil {
 		return nil, fmt.Errorf("invalid list %v", list)
 	}
 
 	// 先頭の要素は関数とみなされる
 	// まず予約語か確認し、違うなら評価後の値を関数とみなし実行する
-	function, _ := list.Car()
+	function, _ := valueutil.Car(list)
 	if symbol, err := function.ExpectSymbol(); err == nil {
 		result, err := c.evalKeyword(symbol, arguments)
 		if !errors.Is(err, errUndefinedKeyword) {
