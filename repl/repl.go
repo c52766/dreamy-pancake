@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"os"
+	"os/signal"
 
 	"github.com/c52766/dreamy-pancake/interpreter"
 	"github.com/c52766/dreamy-pancake/parser"
@@ -24,6 +26,8 @@ func leftMoreThanRight(s string) bool {
 }
 
 func Run(in io.Reader, out io.Writer) {
+	signal.Ignore(os.Interrupt)
+
 	sc := bufio.NewScanner(in)
 	i := interpreter.New()
 	i.ImportBuiltin()
