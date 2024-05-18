@@ -59,6 +59,24 @@ func TestTokenizerNextReturnsSymbol(t *testing.T) {
 	assert.Equal(t, true, ok)
 }
 
+func TestTokenizerConsumeReturnsString(t *testing.T) {
+	tr := tokenizer.New(`"string"`)
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.String, tn.Kind())
+	assert.Equal(t, "string", tn.Value())
+}
+
+func TestTokenizerConsumeReturnsStringEscapedDoubleQuote(t *testing.T) {
+	tr := tokenizer.New(`"str\"ing"`)
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.String, tn.Kind())
+	assert.Equal(t, "str\"ing", tn.Value())
+}
+
 func TestTokenizerNextSkipsSpaces(t *testing.T) {
 	tr := tokenizer.New("    \t\t\t\t\t\n\n\n\n\n\n\n(")
 

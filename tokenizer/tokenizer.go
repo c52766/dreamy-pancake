@@ -103,6 +103,28 @@ func (t *Tokenizer) forceNext() (token.Token, error) {
 		return token.NewSymbol(pos, s), nil
 	}
 
+	if t.input[0] == '"' {
+		pos := t.current()
+		value := []byte{}
+		i := 1
+	outer:
+		for {
+			switch t.input[i] {
+			case '\\':
+				value = append(value, t.input[i+1])
+				i += 2
+			case '"':
+				i += 1
+				break outer
+			default:
+				value = append(value, t.input[i])
+				i += 1
+			}
+		}
+		t.input = t.input[i:]
+		return token.NewString(pos, string(value)), nil
+	}
+
 	return token.Zero, fmt.Errorf("failed to tokenize: '%v'", t.input)
 }
 
