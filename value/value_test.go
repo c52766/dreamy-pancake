@@ -40,6 +40,18 @@ func TestValueStringList(t *testing.T) {
 	assert.Equal(t, "(foo 42)", value.String())
 }
 
+func TestValueStringString(t *testing.T) {
+	value := v.NewString("hogehoge")
+
+	assert.Equal(t, `"hogehoge"`, value.String())
+}
+
+func TestValueStringStringWithDoubleQuote(t *testing.T) {
+	value := v.NewString(`hoge"hoge`)
+
+	assert.Equal(t, `"hoge\"hoge"`, value.String())
+}
+
 func TestValueEquals(t *testing.T) {
 	// true
 	assert.True(t, v.NewInteger(1).Equals(v.NewInteger(1)))

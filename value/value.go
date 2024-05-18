@@ -21,6 +21,8 @@ const (
 	Nil
 	// .Value は空
 	True
+	// .Value は string
+	String
 )
 
 type Value struct {
@@ -57,6 +59,10 @@ func NewNil() *Value {
 
 func NewTrue() *Value {
 	return &Value{type_: True}
+}
+
+func NewString(value string) *Value {
+	return &Value{type_: String, value: value}
 }
 
 func (v *Value) Type() Type {
@@ -99,6 +105,9 @@ func (v *Value) String() string {
 			buf += " " + cons.Car.String()
 			head = cons
 		}
+
+	case String:
+		return strconv.Quote(v.value.(string))
 	}
 
 	panic(fmt.Sprintf("invalid _Type value %v", v.type_))
@@ -142,6 +151,14 @@ func (v *Value) ExpectNil() error {
 	}
 
 	return nil
+}
+
+func (v *Value) ExpectString() (string, error) {
+	if v.type_ != String {
+		return "", errors.New("not String")
+	}
+
+	return v.value.(string), nil
 }
 
 func (lhs *Value) Equals(rhs *Value) bool {
