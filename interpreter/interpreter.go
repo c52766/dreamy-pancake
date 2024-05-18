@@ -57,8 +57,8 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf("setq requires name and value")
 		}
-		name, err := arguments[0].ExpectSymbol()
-		if err != nil {
+		name, ok := arguments[0].IsSymbol()
+		if !ok {
 			return nil, fmt.Errorf("setq: first argument is not symbol: %v", arguments[0])
 		}
 		value, err := c.Eval(arguments[1])
@@ -78,8 +78,8 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		params := []string{}
 		for _, p := range paramValues {
-			val, err := p.ExpectSymbol()
-			if err != nil {
+			val, ok := p.IsSymbol()
+			if !ok {
 				return nil, fmt.Errorf("parameter list should contain only symbols: %v is not a symbol", p)
 			}
 			params = append(params, val)
@@ -103,7 +103,7 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	// 先頭の要素は関数とみなされる
 	// まず特殊形式か確認し、違うなら評価後の値を関数とみなし実行する
 	calleeName, _ := valueutil.Car(list)
-	if symbol, err := calleeName.ExpectSymbol(); err == nil {
+	if symbol, ok := calleeName.IsSymbol(); ok {
 		result, err := c.evalSpecialForm(symbol, arguments)
 		if !errors.Is(err, errUndefinedKeyword) {
 			return result, err
@@ -125,12 +125,12 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 
 	switch function.Type() {
 	case v.Function:
-		f, _ := function.ExpectFunction()
+		f, _ := function.IsFunction()
 		return f(arguments)
 
 	case v.Lambda:
 		c.variables = append(c.variables, map[string]*v.Value{})
-		l, _ := function.ExpectLambda()
+		l, _ := function.IsLambda()
 		if len(arguments) < len(l.Parameters) {
 			return nil, fmt.Errorf("too few arguments to call %v (at least %v required)", calleeName, len(l.Parameters))
 		}
@@ -162,7 +162,7 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 		return expression, nil
 
 	case v.Symbol:
-		symbol, _ := expression.ExpectSymbol()
+		symbol, _ := expression.IsSymbol()
 		// current scope
 		result, ok := c.variables[len(c.variables)-1][symbol]
 		if ok {
