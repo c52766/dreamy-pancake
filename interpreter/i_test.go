@@ -28,6 +28,16 @@ func run(t *testing.T, program string) (*vp.Value, error) {
 	return result, nil
 }
 
+func TestSpecialFormIf(t *testing.T) {
+	v, e := run(t, "(if 1 2 3)")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(2)))
+
+	v, e = run(t, "(if () 2 3)")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(3)))
+}
+
 func TestSpecialFormSetq(t *testing.T) {
 	v, e := run(t, "(setq foo 42) foo")
 	assert.Equal(t, nil, e)
