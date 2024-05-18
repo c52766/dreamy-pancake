@@ -31,7 +31,7 @@ func (c *Computer) AddGlobal(name string, value *v.Value) {
 
 var errUndefinedKeyword = errors.New("errUndefinedKeyword")
 
-func (c *Computer) evalKeyword(name string, arguments []*v.Value) (*v.Value, error) {
+func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value, error) {
 	switch name {
 	case "if":
 		if len(arguments) < 2 || 3 < len(arguments) {
@@ -53,6 +53,21 @@ func (c *Computer) evalKeyword(name string, arguments []*v.Value) (*v.Value, err
 		}
 		return arguments[0], nil
 
+	case "setq":
+		if len(arguments) != 2 {
+			return nil, fmt.Errorf("setq requires name and value")
+		}
+		name, err := arguments[0].ExpectSymbol()
+		if err != nil {
+			return nil, fmt.Errorf("setq: first argument is not symbol: %v", arguments[0])
+		}
+		value, err := c.Eval(arguments[1])
+		if err != nil {
+			return nil, err
+		}
+		c.variables[name] = value
+		return value, nil
+
 	default:
 		return nil, errUndefinedKeyword
 	}
@@ -68,10 +83,10 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	}
 
 	// 先頭の要素は関数とみなされる
-	// まず予約語か確認し、違うなら評価後の値を関数とみなし実行する
+	// まず特殊形式か確認し、違うなら評価後の値を関数とみなし実行する
 	function, _ := valueutil.Car(list)
 	if symbol, err := function.ExpectSymbol(); err == nil {
-		result, err := c.evalKeyword(symbol, arguments)
+		result, err := c.evalSpecialForm(symbol, arguments)
 		if !errors.Is(err, errUndefinedKeyword) {
 			return result, err
 		}

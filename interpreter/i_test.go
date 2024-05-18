@@ -1,0 +1,37 @@
+package interpreter_test
+
+import (
+	"testing"
+
+	"github.com/c52766/dreamy-pancake/interpreter"
+	"github.com/c52766/dreamy-pancake/parser"
+	"github.com/c52766/dreamy-pancake/tokenizer"
+	vp "github.com/c52766/dreamy-pancake/value"
+	"github.com/stretchr/testify/assert"
+)
+
+func run(t *testing.T, program string) (*vp.Value, error) {
+	t.Helper()
+	prog, err := parser.Program(tokenizer.New(program))
+	if err != nil {
+		return nil, err
+	}
+	i := interpreter.New()
+	var result *vp.Value
+	for _, e := range prog {
+		result, err = i.Eval(e)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return result, nil
+}
+
+func TestSpecialFormSetq(t *testing.T) {
+	v, e := run(t, "(setq foo 42) foo")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(42)))
+
+	_, e = run(t, "(setq 42 foo)")
+	assert.NotEqual(t, nil, e)
+}
