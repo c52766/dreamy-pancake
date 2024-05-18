@@ -127,6 +127,7 @@ func (v *Value) String() string {
 	panic(fmt.Sprintf("invalid _Type value %v", v.type_))
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectInteger() (int64, error) {
 	if v.type_ != Integer {
 		return 0, errors.New("not Integer")
@@ -135,6 +136,7 @@ func (v *Value) ExpectInteger() (int64, error) {
 	return v.value.(int64), nil
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectSymbol() (string, error) {
 	if v.type_ != Symbol {
 		return "", errors.New("not Symbol")
@@ -143,6 +145,7 @@ func (v *Value) ExpectSymbol() (string, error) {
 	return v.value.(string), nil
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectCons() (ConsCell, error) {
 	if v.type_ != Cons {
 		return ConsCell{}, errors.New("not Cons")
@@ -151,6 +154,7 @@ func (v *Value) ExpectCons() (ConsCell, error) {
 	return v.value.(ConsCell), nil
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectFunction() (FunctionValue, error) {
 	if v.type_ != Function {
 		return nil, errors.New("not Function")
@@ -159,6 +163,7 @@ func (v *Value) ExpectFunction() (FunctionValue, error) {
 	return v.value.(FunctionValue), nil
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectNil() error {
 	if v.type_ != Nil {
 		return errors.New("not Nil")
@@ -167,6 +172,7 @@ func (v *Value) ExpectNil() error {
 	return nil
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectString() (string, error) {
 	if v.type_ != String {
 		return "", errors.New("not String")
@@ -175,6 +181,7 @@ func (v *Value) ExpectString() (string, error) {
 	return v.value.(string), nil
 }
 
+// Deprecated: use Is* and Is*_
 func (v *Value) ExpectLambda() (LambdaValue, error) {
 	if v.type_ != Lambda {
 		return LambdaValue{}, errors.New("not Lambda")
@@ -205,4 +212,90 @@ func (lhs *Value) Equals(rhs *Value) bool {
 	}
 
 	return lhs.value == rhs.value
+}
+
+func (v *Value) IsInteger() (int64, bool) {
+	if v.type_ != Integer {
+		return 0, false
+	}
+
+	return v.value.(int64), true
+}
+
+func (v *Value) IsInteger_() bool {
+	_, b := v.IsInteger()
+	return b
+}
+
+func (v *Value) IsSymbol() (string, bool) {
+	if v.type_ != Symbol {
+		return "", false
+	}
+
+	return v.value.(string), true
+}
+
+func (v *Value) IsSymbol_() bool {
+	_, b := v.IsSymbol()
+	return b
+}
+
+func (v *Value) IsCons() (ConsCell, bool) {
+	if v.type_ != Cons {
+		return ConsCell{}, false
+	}
+
+	return v.value.(ConsCell), true
+}
+
+func (v *Value) IsCons_() bool {
+	_, b := v.IsCons()
+	return b
+}
+
+func (v *Value) IsFunction() (FunctionValue, bool) {
+	if v.type_ != Function {
+		return nil, false
+	}
+
+	return v.value.(FunctionValue), true
+}
+
+func (v *Value) IsFunction_() bool {
+	_, b := v.IsFunction()
+	return b
+}
+
+func (v *Value) IsNil() bool {
+	return v.type_ == Nil
+}
+
+func (v *Value) IsTrue() bool {
+	return v.type_ == True
+}
+
+func (v *Value) IsString() (string, bool) {
+	if v.type_ != String {
+		return "", false
+	}
+
+	return v.value.(string), true
+}
+
+func (v *Value) IsString_() bool {
+	_, b := v.IsString()
+	return b
+}
+
+func (v *Value) IsLambda() (LambdaValue, bool) {
+	if v.type_ != Lambda {
+		return LambdaValue{}, false
+	}
+
+	return v.value.(LambdaValue), true
+}
+
+func (v *Value) IsLambda_() bool {
+	_, b := v.IsLambda()
+	return b
 }

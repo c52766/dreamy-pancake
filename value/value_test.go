@@ -76,3 +76,71 @@ func TestValueEquals(t *testing.T) {
 	fn := func(v []*v.Value) (*v.Value, error) { return v[0], nil }
 	assert.False(t, v.NewFunction(fn).Equals(v.NewFunction(fn)))
 }
+
+func TestValueIsInteger(t *testing.T) {
+	val, ok := v.NewInteger(42).IsInteger()
+	assert.Equal(t, true, ok)
+	assert.Equal(t, int64(42), val)
+
+	_, ok = v.NewNil().IsInteger()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsSymbol(t *testing.T) {
+	val, ok := v.NewSymbol("foo").IsSymbol()
+	assert.Equal(t, true, ok)
+	assert.Equal(t, "foo", val)
+
+	_, ok = v.NewNil().IsSymbol()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsCons(t *testing.T) {
+	val, ok := v.NewCons(v.NewNil(), v.NewNil()).IsCons()
+	assert.Equal(t, true, ok)
+	assert.True(t, val.Car.Equals(v.NewNil()))
+
+	_, ok = v.NewNil().IsCons()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsFunction(t *testing.T) {
+	_, ok := v.NewFunction(func(v []*v.Value) (*v.Value, error) { return v[0], nil }).IsFunction()
+	assert.Equal(t, true, ok)
+
+	_, ok = v.NewNil().IsFunction()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsNil(t *testing.T) {
+	ok := v.NewNil().IsNil()
+	assert.Equal(t, true, ok)
+
+	ok = v.NewInteger(1).IsNil()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsTrue(t *testing.T) {
+	ok := v.NewTrue().IsTrue()
+	assert.Equal(t, true, ok)
+
+	ok = v.NewNil().IsTrue()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsString(t *testing.T) {
+	val, ok := v.NewString("bar").IsString()
+	assert.Equal(t, true, ok)
+	assert.Equal(t, "bar", val)
+
+	_, ok = v.NewNil().IsString()
+	assert.Equal(t, false, ok)
+}
+
+func TestValueIsLambda(t *testing.T) {
+	_, ok := v.NewLambda(nil, nil).IsLambda()
+	assert.Equal(t, true, ok)
+
+	_, ok = v.NewNil().IsLambda()
+	assert.Equal(t, false, ok)
+}
