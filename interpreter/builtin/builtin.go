@@ -15,13 +15,18 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"*":     v.NewFunction(Mul),
 }
 
-func typeCheck(fn string, value *v.Value, type_ v.Type) error {
+func typeCheck(value *v.Value, type_ v.Type) error {
 	if value.Type() == type_ {
 		return nil
 	} else {
-		return fmt.Errorf("%v: %v is not %v", fn, value, type_)
+		return fmt.Errorf("%v is not %v", value, type_)
 	}
 }
+
+const (
+	justNArg   = "too few or many arguments (%v argument(s) required)"
+	nOrMoreArg = "too few arguments (%v or more argument(s) required)"
+)
 
 func Print(args []*v.Value) (*v.Value, error) {
 	bytes := 0
@@ -46,7 +51,7 @@ func Print(args []*v.Value) (*v.Value, error) {
 
 func Equals(args []*v.Value) (*v.Value, error) {
 	if len(args) != 2 {
-		return nil, fmt.Errorf("equals requires 2 arguments: %v", args)
+		return nil, fmt.Errorf(justNArg, 2)
 	}
 
 	return valueutil.FromBool(args[0].Equals(args[1])), nil
@@ -55,10 +60,10 @@ func Equals(args []*v.Value) (*v.Value, error) {
 func Add(args []*v.Value) (*v.Value, error) {
 	sum := int64(0)
 	for _, a := range args {
-		i, ok := a.IsInteger()
-		if !ok {
-			return nil, fmt.Errorf("add: %v is not Integer", a)
+		if err := typeCheck(args[0], v.Integer); err != nil {
+			return nil, err
 		}
+		i, _ := a.IsInteger()
 		sum += i
 	}
 	return v.NewInteger(sum), nil
@@ -66,10 +71,10 @@ func Add(args []*v.Value) (*v.Value, error) {
 
 func Sub(args []*v.Value) (*v.Value, error) {
 	if len(args) == 0 {
-		return nil, fmt.Errorf("sub: too few arguments")
+		return nil, fmt.Errorf(nOrMoreArg, 1)
 	}
 
-	if err := typeCheck("sub", args[0], v.Integer); err != nil {
+	if err := typeCheck(args[0], v.Integer); err != nil {
 		return nil, err
 	}
 	first, _ := args[0].IsInteger()
@@ -79,7 +84,7 @@ func Sub(args []*v.Value) (*v.Value, error) {
 	}
 
 	for _, a := range args[1:] {
-		if err := typeCheck("sub", a, v.Integer); err != nil {
+		if err := typeCheck(a, v.Integer); err != nil {
 			return nil, err
 		}
 		i, _ := a.IsInteger()
@@ -91,7 +96,7 @@ func Sub(args []*v.Value) (*v.Value, error) {
 func Mul(args []*v.Value) (*v.Value, error) {
 	product := int64(1)
 	for _, a := range args {
-		if err := typeCheck("*", a, v.Integer); err != nil {
+		if err := typeCheck(a, v.Integer); err != nil {
 			return nil, err
 		}
 		i, _ := a.IsInteger()
