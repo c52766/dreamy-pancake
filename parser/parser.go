@@ -178,10 +178,6 @@ func anyOf(parsers ...parser) parser {
 			errors = append(errors, cast)
 		}
 
-		err := newError(errors[0].got)
-		for _, e := range errors {
-			err.Append(e.wanted...)
-		}
-		return nil, err
+		return nil, errors[len(errors)-1]
 	}
 }
