@@ -49,7 +49,7 @@ func ToSlice(v *value.Value) ([]*value.Value, error) {
 func IntoSlice(v *value.Value) (cars []*value.Value, finalCdr *value.Value) {
 	result := []*value.Value{}
 
-	for !v.IsNil() {
+	for {
 		cons, ok := v.IsCons()
 		if !ok {
 			return result, v
@@ -59,8 +59,6 @@ func IntoSlice(v *value.Value) (cars []*value.Value, finalCdr *value.Value) {
 
 		v = cons.Cdr
 	}
-
-	return result, v
 }
 
 func FromSlice(slice []*value.Value) *value.Value {
