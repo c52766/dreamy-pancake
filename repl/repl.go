@@ -26,6 +26,7 @@ func leftMoreThanRight(s string) bool {
 func Run(in io.Reader, out io.Writer) {
 	sc := bufio.NewScanner(in)
 	i := interpreter.New()
+	i.ImportBuiltin()
 	buf := ""
 	for {
 		fmt.Fprint(out, "dreamy-pancake> ")
