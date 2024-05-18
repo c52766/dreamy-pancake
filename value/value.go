@@ -40,7 +40,7 @@ type ConsCell struct {
 type FunctionValue = func([]*Value) (*Value, error)
 
 type LambdaValue struct {
-	Parameters []string
+	Parameters *Value
 	Program    []*Value
 }
 
@@ -72,7 +72,7 @@ func NewString(value string) *Value {
 	return &Value{type_: String, value: value}
 }
 
-func NewLambda(params []string, program []*Value) *Value {
+func NewLambda(params *Value, program []*Value) *Value {
 	return &Value{type_: Lambda, value: LambdaValue{Parameters: params, Program: program}}
 }
 

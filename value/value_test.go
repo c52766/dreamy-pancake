@@ -54,7 +54,7 @@ func TestValueStringStringWithDoubleQuote(t *testing.T) {
 }
 
 func TestValueLambdaString(t *testing.T) {
-	value := v.NewLambda([]string{}, []*v.Value{
+	value := v.NewLambda(nil, []*v.Value{
 		valueutil.FromSlice([]*v.Value{v.NewSymbol("setq"), v.NewSymbol("foo"), v.NewInteger(42)}),
 		v.NewSymbol("foo"),
 	})

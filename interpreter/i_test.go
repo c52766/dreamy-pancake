@@ -7,6 +7,7 @@ import (
 	"github.com/c52766/dreamy-pancake/parser"
 	"github.com/c52766/dreamy-pancake/tokenizer"
 	vp "github.com/c52766/dreamy-pancake/value"
+	"github.com/c52766/dreamy-pancake/valueutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -54,4 +55,14 @@ func TestSpecialFormLambda(t *testing.T) {
 	// too few
 	_, e = run(t, "(setq fn (lambda (a b) ())) (fn 1)")
 	assert.NotEqual(t, nil, e)
+
+	// vla 1
+	v, e = run(t, "(setq fn (lambda (a . b) b)) (fn 1 2 3)")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(valueutil.FromSlice([]*vp.Value{vp.NewInteger(2), vp.NewInteger(3)})))
+
+	// vla 2
+	v, e = run(t, "(setq fn (lambda a a)) (fn 2 3)")
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(valueutil.FromSlice([]*vp.Value{vp.NewInteger(2), vp.NewInteger(3)})))
 }

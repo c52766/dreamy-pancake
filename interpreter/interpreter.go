@@ -72,19 +72,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if len(arguments) < 2 {
 			return nil, fmt.Errorf("missing parameters or function body")
 		}
-		paramValues, err := valueutil.ToSlice(arguments[0])
-		if err != nil {
-			return nil, fmt.Errorf("parameter is not a list")
-		}
-		params := []string{}
-		for _, p := range paramValues {
-			val, ok := p.IsSymbol()
-			if !ok {
-				return nil, fmt.Errorf("parameter list should contain only symbols: %v is not a symbol", p)
-			}
-			params = append(params, val)
-		}
-		return v.NewLambda(params, arguments[1:]), nil
+		return v.NewLambda(arguments[0], arguments[1:]), nil
 
 	default:
 		return nil, errUndefinedKeyword
@@ -131,28 +119,37 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	case v.Lambda:
 		c.variables = append(c.variables, map[string]*v.Value{})
 		l, _ := function.IsLambda()
-		if len(arguments) < len(l.Parameters) {
-			return nil, fmt.Errorf("too few arguments to call %v (at least %v required)", calleeName, len(l.Parameters))
+		parameters, vla := valueutil.IntoSlice(l.Parameters)
+		if len(arguments) < len(parameters) {
+			return nil, fmt.Errorf("calling %v: too few arguments (at least %v required)", calleeName, len(parameters))
 		}
-		for i, p := range l.Parameters {
-			c.variables[len(c.variables)-1][p] = arguments[i]
+		for i, param := range parameters {
+			name, ok := param.IsSymbol()
+			if !ok {
+				return nil, fmt.Errorf("calling %v: %v should be a symbol", calleeName, param)
+			}
+			c.variables[len(c.variables)-1][name] = arguments[i]
 		}
-		var last *v.Value
+		if vlaName, ok := vla.IsSymbol(); ok {
+			c.variables[len(c.variables)-1][vlaName] = valueutil.FromSlice(arguments[len(parameters):])
+		}
+
+		var result *v.Value
 		for _, p := range l.Program {
 			var err error
-			last, err = c.Eval(p)
+			result, err = c.Eval(p)
 			if err != nil {
 				c.variables = c.variables[:len(c.variables)-1]
 				return nil, err
 			}
 		}
-		if last == nil {
+		if result == nil {
 			return nil, fmt.Errorf("invalid lambda %v", calleeName)
 		}
-		return last, nil
+		return result, nil
 
 	default:
-		return nil, fmt.Errorf("%v is not a keyword or function: %w", function, err)
+		return nil, fmt.Errorf("%v is not callable: %w", function, err)
 	}
 }
 
