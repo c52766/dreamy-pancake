@@ -8,11 +8,11 @@ import (
 )
 
 var Functions map[string]*v.Value = map[string]*v.Value{
-	"print":  v.NewFunction(Print),
-	"equals": v.NewFunction(Equals), // old form
-	"==":     v.NewFunction(Equals),
-	"+":      v.NewFunction(Add),
-	"-":      v.NewFunction(Sub),
+	"print": v.NewFunction(Print),
+	"=":     v.NewFunction(Equals),
+	"+":     v.NewFunction(Add),
+	"-":     v.NewFunction(Sub),
+	"*":     v.NewFunction(Mul),
 }
 
 func typeCheck(fn string, value *v.Value, type_ v.Type) error {
@@ -79,4 +79,16 @@ func Sub(args []*v.Value) (*v.Value, error) {
 		first -= i
 	}
 	return v.NewInteger(first), nil
+}
+
+func Mul(args []*v.Value) (*v.Value, error) {
+	product := int64(1)
+	for _, a := range args {
+		if err := typeCheck("*", a, v.Integer); err != nil {
+			return nil, err
+		}
+		i, _ := a.IsInteger()
+		product *= i
+	}
+	return v.NewInteger(product), nil
 }
