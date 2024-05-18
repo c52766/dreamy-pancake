@@ -29,7 +29,11 @@ func Run(in io.Reader, out io.Writer) {
 	i.ImportBuiltin()
 	buf := ""
 	for {
-		fmt.Fprint(out, "dreamy-pancake> ")
+		if buf == "" {
+			fmt.Fprint(out, "dreamy-pancake> ")
+		} else {
+			fmt.Fprint(out, "> ")
+		}
 		if !sc.Scan() {
 			break
 		}
