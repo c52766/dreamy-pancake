@@ -29,6 +29,10 @@ const (
 	// Token.valueの型は
 	//	string
 	Symbol
+
+	// Token.valueの型は
+	//	string
+	String
 )
 
 func (t TokenKind) String() string {
@@ -50,6 +54,9 @@ func (t TokenKind) String() string {
 
 	case Symbol:
 		return "Symbol"
+
+	case String:
+		return "String"
 
 	default:
 		return strconv.Itoa(int(t))
@@ -88,6 +95,10 @@ func NewSymbol(pos int, value string) Token {
 	return Token{kind: Symbol, value: value, position: pos}
 }
 
+func NewString(pos int, value string) Token {
+	return Token{kind: String, value: value, position: pos}
+}
+
 func (t Token) Kind() TokenKind {
 	return t.kind
 }
@@ -110,6 +121,14 @@ func (t Token) ExpectInteger() (int64, bool) {
 
 func (t Token) ExpectSymbol() (string, bool) {
 	if t.kind != Symbol {
+		return "", false
+	}
+
+	return t.value.(string), true
+}
+
+func (t Token) ExpectString() (string, bool) {
+	if t.kind != String {
 		return "", false
 	}
 
