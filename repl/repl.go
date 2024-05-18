@@ -1,0 +1,57 @@
+package repl
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+
+	"github.com/c52766/dreamy-pancake/interpreter"
+	"github.com/c52766/dreamy-pancake/parser"
+	"github.com/c52766/dreamy-pancake/tokenizer"
+)
+
+func leftMoreThanRight(s string) bool {
+	l := 0
+	r := 0
+	for _, c := range s {
+		if c == '(' {
+			l += 1
+		} else if c == ')' {
+			r += 1
+		}
+	}
+	return l > r
+}
+
+func Run(in io.Reader, out io.Writer) {
+	sc := bufio.NewScanner(in)
+	i := interpreter.New()
+	buf := ""
+	for {
+		fmt.Fprint(out, "dreamy-pancake> ")
+		if !sc.Scan() {
+			break
+		}
+
+		buf += sc.Text()
+		if leftMoreThanRight(buf) {
+			continue
+		}
+
+		prog, err := parser.Program(tokenizer.New(buf))
+		if err != nil {
+			fmt.Fprintln(out, err)
+		} else {
+			for _, expr := range prog {
+				value, err := i.Eval(expr)
+				if err != nil {
+					fmt.Fprintln(out, "error:", err)
+				} else {
+					fmt.Fprintf(out, "=> %v\n", value)
+				}
+			}
+		}
+
+		buf = ""
+	}
+}
