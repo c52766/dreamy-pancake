@@ -82,6 +82,11 @@ func (t *Tokenizer) forceNext() (token.Token, error) {
 		pos := t.current()
 		t.input = t.input[1:]
 		return token.NewQuote(pos), nil
+
+	case '.':
+		pos := t.current()
+		t.input = t.input[1:]
+		return token.NewDot(pos), nil
 	}
 
 	if s := rInteger.FindString(t.input); s != "" {

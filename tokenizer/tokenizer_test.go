@@ -77,6 +77,15 @@ func TestTokenizerConsumeReturnsStringEscapedDoubleQuote(t *testing.T) {
 	assert.Equal(t, "str\"ing", tn.Value())
 }
 
+func TestTokenizerNextReturnsDot(t *testing.T) {
+	tr := tokenizer.New(".")
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.Dot, tn.Kind())
+	assert.Equal(t, 0, tn.Position())
+}
+
 func TestTokenizerNextSkipsSpaces(t *testing.T) {
 	tr := tokenizer.New("    \t\t\t\t\t\n\n\n\n\n\n\n(")
 

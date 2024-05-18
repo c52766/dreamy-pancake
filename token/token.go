@@ -33,6 +33,9 @@ const (
 	// Token.valueの型は
 	//	string
 	String
+
+	// Token.valueは使用しない
+	Dot
 )
 
 func (t TokenKind) String() string {
@@ -57,6 +60,9 @@ func (t TokenKind) String() string {
 
 	case String:
 		return "String"
+
+	case Dot:
+		return "Dot"
 
 	default:
 		return strconv.Itoa(int(t))
@@ -97,6 +103,10 @@ func NewSymbol(pos int, value string) Token {
 
 func NewString(pos int, value string) Token {
 	return Token{kind: String, value: value, position: pos}
+}
+
+func NewDot(pos int) Token {
+	return Token{kind: Dot, position: pos}
 }
 
 func (t Token) Kind() TokenKind {

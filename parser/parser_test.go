@@ -48,6 +48,14 @@ func TestListNil(t *testing.T) {
 	assert.True(t, result.Equals(v.NewNil()))
 }
 
+func TestListPair(t *testing.T) {
+	tokenizer := tn("(1 . 2)")
+	result, err := parser.ListExpression(tokenizer)
+	assert.Equal(t, nil, err)
+	println(result.String())
+	assert.True(t, result.Equals(v.NewCons(v.NewInteger(1), v.NewInteger(2))))
+}
+
 func TestString(t *testing.T) {
 	tr := tn(`"foo"`)
 	result, err := parser.StringExpression(tr)

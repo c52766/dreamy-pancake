@@ -14,7 +14,7 @@
 //
 // StringExpression = STRING
 //
-// ListExpression = LEFTPAREN Expression* RIGHTPAREN
+// ListExpression = LEFTPAREN Expression* (DOT Expression)? RIGHTPAREN
 
 package parser
 
@@ -113,6 +113,11 @@ func ListExpression(tr *tr) (*v, error) {
 		return nil, err
 	}
 
+	// 要素数が0
+	if isSign(tr, token.RightParen) == nil {
+		return vp.NewNil(), nil
+	}
+
 	values := []*vp.Value{}
 
 	for {
@@ -124,16 +129,30 @@ func ListExpression(tr *tr) (*v, error) {
 		values = append(values, expr)
 	}
 
-	if len(values) == 0 {
-		return vp.NewNil(), nil
+	var lastCdr *vp.Value
+	if isSign(tr, token.Dot) == nil {
+		var err error
+		lastCdr, err = Expression(tr)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	// 閉じ括弧がない
+	if err := isSign(tr, token.RightParen); err != nil {
+		return nil, err
 	}
 
 	last := vp.NewNil()
+	if lastCdr != nil {
+		last = lastCdr
+	}
+
 	for i := len(values) - 1; 0 <= i; i-- {
 		last = vp.NewCons(values[i], last)
 	}
 
-	return last, isSign(tr, token.RightParen)
+	return last, nil
 }
 
 // tr.Peekを呼び、エラーはそのまま返し、TokenKindが一致しない場合はParseErrorを返し、
