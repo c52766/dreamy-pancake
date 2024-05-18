@@ -8,6 +8,7 @@ import (
 
 	"github.com/c52766/dreamy-pancake/interpreter"
 	"github.com/c52766/dreamy-pancake/parser"
+	"github.com/c52766/dreamy-pancake/repl"
 	"github.com/c52766/dreamy-pancake/token"
 	"github.com/c52766/dreamy-pancake/tokenizer"
 )
@@ -15,10 +16,16 @@ import (
 var (
 	fTokenizer = flag.Bool("tokenizer", false, "")
 	fParser    = flag.Bool("parser", false, "")
+	fRepl      = flag.Bool("repl", false, "")
 )
 
 func main() {
 	flag.Parse()
+
+	if *fRepl {
+		repl.Run(os.Stdin, os.Stdout)
+		return
+	}
 
 	input, err := io.ReadAll(os.Stdin)
 	if err != nil {
