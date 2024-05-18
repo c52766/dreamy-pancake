@@ -12,7 +12,7 @@ type ParseError struct {
 }
 
 func (e *ParseError) Error() string {
-	return fmt.Sprintf("expected %v, but got %v", e.wanted, e.got)
+	return fmt.Sprintf("expected %v, but got %v (%+v)", e.wanted, e.got.Kind().String(), e.got)
 }
 
 func (e *ParseError) Append(kind ...token.TokenKind) *ParseError {
