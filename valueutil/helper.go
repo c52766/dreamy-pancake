@@ -7,22 +7,22 @@ import (
 )
 
 func IsTruthy(v *value.Value) bool {
-	return v.ExpectNil() == nil
+	return !v.IsNil()
 }
 
 func Car(v *value.Value) (*value.Value, error) {
-	cons, err := v.ExpectCons()
-	if err != nil {
-		return nil, err
+	cons, ok := v.IsCons()
+	if !ok {
+		return nil, fmt.Errorf("not a dot pair: %v", v)
 	}
 
 	return cons.Car, nil
 }
 
 func Cdr(v *value.Value) (*value.Value, error) {
-	cons, err := v.ExpectCons()
-	if err != nil {
-		return nil, err
+	cons, ok := v.IsCons()
+	if !ok {
+		return nil, fmt.Errorf("not a dot pair: %v", v)
 	}
 
 	return cons.Cdr, nil
@@ -31,10 +31,10 @@ func Cdr(v *value.Value) (*value.Value, error) {
 func ToSlice(v *value.Value) ([]*value.Value, error) {
 	result := []*value.Value{}
 
-	for v.ExpectNil() != nil {
-		cons, err := v.ExpectCons()
-		if err != nil {
-			return nil, fmt.Errorf("invalid list: %w", err)
+	for !v.IsNil() {
+		cons, ok := v.IsCons()
+		if !ok {
+			return nil, fmt.Errorf("invalid list: %v", v)
 		}
 
 		result = append(result, cons.Car)
