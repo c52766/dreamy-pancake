@@ -15,7 +15,7 @@ type Computer struct {
 
 func New() *Computer {
 	return &Computer{
-		variables: []map[string]*v.Value{map[string]*v.Value{}},
+		variables: []map[string]*v.Value{{}},
 	}
 }
 
