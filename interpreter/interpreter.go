@@ -37,7 +37,11 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if len(arguments) < 2 || 3 < len(arguments) {
 			return nil, fmt.Errorf("if requires from 2 to 3 arguments")
 		}
-		if valueutil.IsTruthy(arguments[0]) {
+		cond, err := c.Eval(arguments[0])
+		if err != nil {
+			return nil, err
+		}
+		if valueutil.IsTruthy(cond) {
 			result, err := c.Eval(arguments[1])
 			return result, err
 		} else if len(arguments) == 3 {
