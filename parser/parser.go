@@ -3,6 +3,7 @@
 // Expression = QuoteExpression
 //            | IntegerExpression
 //            | SymbolExpression
+//            | StringExpression
 //            | ListExpression
 //
 // QuoteExpression = QUOTE Expression
@@ -10,6 +11,8 @@
 // IntegerExpression = INTEGER
 //
 // SymbolExpression = SYMBOL
+//
+// StringExpression = STRING
 //
 // ListExpression = LEFTPAREN Expression* RIGHTPAREN
 
@@ -50,7 +53,7 @@ var memoExpression parser
 
 func Expression(tr *tr) (*v, error) {
 	if memoExpression == nil {
-		memoExpression = anyOf(IntegerExpression, SymbolExpression, QuoteExpression, ListExpression)
+		memoExpression = anyOf(QuoteExpression, IntegerExpression, SymbolExpression, StringExpression, ListExpression)
 	}
 	return memoExpression(tr)
 }
@@ -93,6 +96,16 @@ func SymbolExpression(tr *tr) (*v, error) {
 
 	value, _ := t.ExpectSymbol()
 	return vp.NewSymbol(value), nil
+}
+
+func StringExpression(tr *tr) (*v, error) {
+	t, err := is(tr, token.String)
+	if err != nil {
+		return nil, err
+	}
+
+	value, _ := t.ExpectString()
+	return vp.NewString(value), nil
 }
 
 func ListExpression(tr *tr) (*v, error) {

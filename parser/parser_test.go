@@ -47,3 +47,10 @@ func TestListNil(t *testing.T) {
 	println(result.String())
 	assert.True(t, result.Equals(v.NewNil()))
 }
+
+func TestString(t *testing.T) {
+	tr := tn(`"foo"`)
+	result, err := parser.StringExpression(tr)
+	assert.Equal(t, err, nil)
+	assert.True(t, result.Equals(v.NewString("foo")))
+}
