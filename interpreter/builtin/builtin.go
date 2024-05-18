@@ -9,7 +9,18 @@ import (
 
 var Functions map[string]*v.Value = map[string]*v.Value{
 	"print":  v.NewFunction(Print),
-	"equals": v.NewFunction(Equals),
+	"equals": v.NewFunction(Equals), // old form
+	"==":     v.NewFunction(Equals),
+	"+":      v.NewFunction(Add),
+	"-":      v.NewFunction(Sub),
+}
+
+func typeCheck(fn string, value *v.Value, type_ v.Type) error {
+	if value.Type() == type_ {
+		return nil
+	} else {
+		return fmt.Errorf("%v: %v is not %v", fn, value, type_)
+	}
 }
 
 func Print(args []*v.Value) (*v.Value, error) {
@@ -32,4 +43,40 @@ func Equals(args []*v.Value) (*v.Value, error) {
 	}
 
 	return valueutil.FromBool(args[0].Equals(args[1])), nil
+}
+
+func Add(args []*v.Value) (*v.Value, error) {
+	sum := int64(0)
+	for _, a := range args {
+		i, ok := a.IsInteger()
+		if !ok {
+			return nil, fmt.Errorf("add: %v is not Integer", a)
+		}
+		sum += i
+	}
+	return v.NewInteger(sum), nil
+}
+
+func Sub(args []*v.Value) (*v.Value, error) {
+	if len(args) == 0 {
+		return nil, fmt.Errorf("sub: too few arguments")
+	}
+
+	if err := typeCheck("sub", args[0], v.Integer); err != nil {
+		return nil, err
+	}
+	first, _ := args[0].IsInteger()
+
+	if len(args) == 1 {
+		return v.NewInteger(-first), nil
+	}
+
+	for _, a := range args[1:] {
+		if err := typeCheck("sub", a, v.Integer); err != nil {
+			return nil, err
+		}
+		i, _ := a.IsInteger()
+		first -= i
+	}
+	return v.NewInteger(first), nil
 }
