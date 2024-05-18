@@ -28,6 +28,7 @@ func Cdr(v *value.Value) (*value.Value, error) {
 	return cons.Cdr, nil
 }
 
+// IntoSliceの利用を考えてください。
 func ToSlice(v *value.Value) ([]*value.Value, error) {
 	result := []*value.Value{}
 
@@ -43,6 +44,23 @@ func ToSlice(v *value.Value) ([]*value.Value, error) {
 	}
 
 	return result, nil
+}
+
+func IntoSlice(v *value.Value) (cars []*value.Value, finalCdr *value.Value) {
+	result := []*value.Value{}
+
+	for !v.IsNil() {
+		cons, ok := v.IsCons()
+		if !ok {
+			return result, v
+		}
+
+		result = append(result, cons.Car)
+
+		v = cons.Cdr
+	}
+
+	return result, v
 }
 
 func FromSlice(slice []*value.Value) *value.Value {

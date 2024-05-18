@@ -64,3 +64,32 @@ func TestFromSlice(t *testing.T) {
 		),
 	))
 }
+
+func TestIntoSlice(t *testing.T) {
+	list := v.NewCons(
+		v.NewInteger(1),
+		v.NewCons(
+			v.NewInteger(2),
+			v.NewNil(),
+		),
+	)
+	l, f := valueutil.IntoSlice(list)
+	assert.Equal(t, len(l), 2)
+	assert.True(t, l[0].Equals(v.NewInteger(1)))
+	assert.True(t, l[1].Equals(v.NewInteger(2)))
+	assert.True(t, f.Equals(v.NewNil()))
+
+	// '(1 2 . 3)
+	list = v.NewCons(
+		v.NewInteger(1),
+		v.NewCons(
+			v.NewInteger(2),
+			v.NewInteger(3),
+		),
+	)
+	l, f = valueutil.IntoSlice(list)
+	assert.Equal(t, len(l), 2)
+	assert.True(t, l[0].Equals(v.NewInteger(1)))
+	assert.True(t, l[1].Equals(v.NewInteger(2)))
+	assert.True(t, f.Equals(v.NewInteger(3)))
+}
