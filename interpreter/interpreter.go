@@ -31,11 +31,17 @@ func (c *Computer) AddGlobal(name string, value *v.Value) {
 
 var errUndefinedKeyword = errors.New("errUndefinedKeyword")
 
+const (
+	justNArg   = "too few or many arguments (%v argument(s) required)"
+	nOrMoreArg = "too few arguments (%v or more argument(s) required)"
+	nToMArg    = "too few arguments (%v to %v argument(s) required)"
+)
+
 func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value, error) {
 	switch name {
 	case "if":
 		if len(arguments) < 2 || 3 < len(arguments) {
-			return nil, fmt.Errorf("if requires from 2 to 3 arguments")
+			return nil, fmt.Errorf(nToMArg, 2, 3)
 		}
 		cond, err := c.Eval(arguments[0])
 		if err != nil {
@@ -53,17 +59,17 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 
 	case "quote":
 		if len(arguments) != 1 {
-			return nil, fmt.Errorf("if requires from 1 argument")
+			return nil, fmt.Errorf(justNArg, 1)
 		}
 		return arguments[0], nil
 
 	case "setq":
 		if len(arguments) != 2 {
-			return nil, fmt.Errorf("setq requires name and value")
+			return nil, fmt.Errorf(justNArg, 2)
 		}
 		name, ok := arguments[0].IsSymbol()
 		if !ok {
-			return nil, fmt.Errorf("setq: first argument is not symbol: %v", arguments[0])
+			return nil, fmt.Errorf("%v is not Symbol", arguments[0])
 		}
 		value, err := c.Eval(arguments[1])
 		if err != nil {
@@ -89,7 +95,7 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	argumentsValue, _ := valueutil.Cdr(list)
 	arguments, err := valueutil.ToSlice(argumentsValue)
 	if err != nil {
-		return nil, fmt.Errorf("invalid list %v", list)
+		return nil, fmt.Errorf("cannot evaluate non-nil-terminated list %v", list)
 	}
 
 	// 先頭の要素は関数とみなされる
@@ -97,8 +103,10 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	calleeName, _ := valueutil.Car(list)
 	if symbol, ok := calleeName.IsSymbol(); ok {
 		result, err := c.evalSpecialForm(symbol, arguments)
-		if !errors.Is(err, errUndefinedKeyword) {
-			return result, err
+		if err == nil {
+			return result, nil
+		} else if err != errUndefinedKeyword {
+			return result, fmt.Errorf("special form %v: %w", symbol, err)
 		}
 	}
 
@@ -118,19 +126,27 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 	switch function.Type() {
 	case v.Function:
 		f, _ := function.IsFunction()
-		return f(arguments)
+		result, err := f(arguments)
+		if err != nil {
+			return nil, fmt.Errorf("%v: %w", calleeName, err)
+		}
+		return result, nil
 
 	case v.Lambda:
 		c.variables = append(c.variables, map[string]*v.Value{})
 		l, _ := function.IsLambda()
 		parameters, vla := valueutil.IntoSlice(l.Parameters)
 		if len(arguments) < len(parameters) {
-			return nil, fmt.Errorf("calling %v: too few arguments (at least %v required)", calleeName, len(parameters))
+			if vla.IsSymbol_() {
+				return nil, fmt.Errorf("%v: "+nOrMoreArg, calleeName, len(parameters))
+			} else {
+				return nil, fmt.Errorf("%v: "+justNArg, calleeName, len(parameters))
+			}
 		}
 		for i, param := range parameters {
 			name, ok := param.IsSymbol()
 			if !ok {
-				return nil, fmt.Errorf("calling %v: %v should be a symbol", calleeName, param)
+				return nil, fmt.Errorf("%v: %v should be a symbol", calleeName, param)
 			}
 			c.variables[len(c.variables)-1][name] = arguments[i]
 		}
@@ -144,18 +160,17 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			result, err = c.Eval(p)
 			if err != nil {
 				c.variables = c.variables[:len(c.variables)-1]
-				return nil, err
+				return nil, fmt.Errorf("%v: %w", calleeName, err)
 			}
 		}
 		if result == nil {
-			c.variables = c.variables[:len(c.variables)-1]
-			return nil, fmt.Errorf("invalid lambda %v", calleeName)
+			panic(fmt.Sprintf("%v: len(LambdaValue.Program) == 0", calleeName))
 		}
 		c.variables = c.variables[:len(c.variables)-1]
 		return result, nil
 
 	default:
-		return nil, fmt.Errorf("%v is not callable: %w", function, err)
+		return nil, fmt.Errorf("%v (type %v) is not callable", function, function.Type().String())
 	}
 }
 
