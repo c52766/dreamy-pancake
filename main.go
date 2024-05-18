@@ -27,7 +27,16 @@ func main() {
 		return
 	}
 
-	input, err := io.ReadAll(os.Stdin)
+	stream := os.Stdin
+	if filepath := flag.Arg(0); filepath != "" {
+		var err error
+		stream, err = os.Open(filepath)
+		if err != nil {
+			panic(err)
+		}
+	}
+
+	input, err := io.ReadAll(stream)
 	if err != nil {
 		panic(err)
 	}
