@@ -1,18 +1,25 @@
 package builtin
 
 import (
+	"bufio"
 	"fmt"
+	"os"
+	"strconv"
+	"strings"
 
 	v "github.com/c52766/dreamy-pancake/value"
 	"github.com/c52766/dreamy-pancake/valueutil"
 )
 
 var Functions map[string]*v.Value = map[string]*v.Value{
-	"print": v.NewFunction(Print),
-	"=":     v.NewFunction(Equals),
-	"+":     v.NewFunction(Add),
-	"-":     v.NewFunction(Sub),
-	"*":     v.NewFunction(Mul),
+	"print":      v.NewFunction(Print),
+	"=":          v.NewFunction(Equals),
+	"+":          v.NewFunction(Add),
+	"-":          v.NewFunction(Sub),
+	"*":          v.NewFunction(Mul),
+	"input":      v.NewFunction(Input),
+	"to-integer": v.NewFunction(ToInteger),
+	"to-string":  v.NewFunction(ToString),
 }
 
 func typeCheck(value *v.Value, type_ v.Type) error {
@@ -26,6 +33,7 @@ func typeCheck(value *v.Value, type_ v.Type) error {
 const (
 	justNArg   = "too few or many arguments (%v argument(s) required)"
 	nOrMoreArg = "too few arguments (%v or more argument(s) required)"
+	nToMArg    = "too few or many arguments (%v..%v argument(s) required)"
 )
 
 func Print(args []*v.Value) (*v.Value, error) {
@@ -103,4 +111,48 @@ func Mul(args []*v.Value) (*v.Value, error) {
 		product *= i
 	}
 	return v.NewInteger(product), nil
+}
+
+func Input(args []*v.Value) (*v.Value, error) {
+	prompt := ""
+	if len(args) == 1 {
+		if err := typeCheck(args[0], v.String); err != nil {
+			return nil, err
+		}
+		prompt, _ = args[0].IsString()
+	} else if 1 < len(args) {
+		return nil, fmt.Errorf(nToMArg, 0, 1)
+	}
+	fmt.Fprint(os.Stdout, prompt)
+	r := bufio.NewReader(os.Stdin)
+	s, err := r.ReadString('\n')
+	if err != nil {
+		return nil, err
+	}
+	return v.NewString(strings.TrimSpace(s)), nil
+}
+
+func ToInteger(args []*v.Value) (*v.Value, error) {
+	if len(args) != 1 {
+		return nil, fmt.Errorf(justNArg, 1)
+	}
+	value := args[0]
+	if err := typeCheck(value, v.String); err != nil {
+		return nil, err
+	}
+	str, _ := value.IsString()
+	parsed, err := strconv.ParseInt(str, 10, 64)
+	return v.NewInteger(parsed), err
+}
+
+func ToString(args []*v.Value) (*v.Value, error) {
+	if len(args) == 0 {
+		return nil, fmt.Errorf(nOrMoreArg, 1)
+	}
+
+	buf := ""
+	for _, a := range args {
+		buf += " " + a.String()
+	}
+	return v.NewString(buf[1:]), nil
 }
