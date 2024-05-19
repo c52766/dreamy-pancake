@@ -62,9 +62,12 @@ type ConsCell struct {
 
 type FunctionValue = func([]*Value) (*Value, error)
 
+type LexicalScope = []map[string]*Value
+
 type LambdaValue struct {
 	Parameters *Value
 	Program    []*Value
+	Captured   LexicalScope
 }
 
 func NewInteger(value int64) *Value {
@@ -95,8 +98,12 @@ func NewString(value string) *Value {
 	return &Value{type_: String, value: value}
 }
 
-func NewLambda(params *Value, program []*Value) *Value {
-	return &Value{type_: Lambda, value: LambdaValue{Parameters: params, Program: program}}
+func NewLambda(params *Value, program []*Value, current LexicalScope) *Value {
+	return &Value{type_: Lambda, value: LambdaValue{
+		Parameters: params,
+		Program:    program,
+		Captured:   current,
+	}}
 }
 
 func (v *Value) Type() Type {

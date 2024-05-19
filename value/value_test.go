@@ -57,7 +57,8 @@ func TestValueLambdaString(t *testing.T) {
 	value := v.NewLambda(nil, []*v.Value{
 		valueutil.FromSlice([]*v.Value{v.NewSymbol("setq"), v.NewSymbol("foo"), v.NewInteger(42)}),
 		v.NewSymbol("foo"),
-	})
+	},
+		nil)
 
 	assert.Equal(t, `<lambda>`, value.String())
 }
@@ -138,7 +139,7 @@ func TestValueIsString(t *testing.T) {
 }
 
 func TestValueIsLambda(t *testing.T) {
-	_, ok := v.NewLambda(nil, nil).IsLambda()
+	_, ok := v.NewLambda(nil, nil, nil).IsLambda()
 	assert.Equal(t, true, ok)
 
 	_, ok = v.NewNil().IsLambda()

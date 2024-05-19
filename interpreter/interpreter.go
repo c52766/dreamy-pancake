@@ -10,23 +10,25 @@ import (
 )
 
 type Computer struct {
-	variables []map[string]*v.Value
+	dynamic []map[string]*v.Value
+	lexical [][]map[string]*v.Value
 }
 
 func New() *Computer {
 	return &Computer{
-		variables: []map[string]*v.Value{{}},
+		dynamic: []map[string]*v.Value{{}},
+		lexical: [][]map[string]*v.Value{},
 	}
 }
 
 func (c *Computer) ImportBuiltin() {
 	for k, v := range builtin.Functions {
-		c.variables[0][k] = v
+		c.dynamic[0][k] = v
 	}
 }
 
 func (c *Computer) AddGlobal(name string, value *v.Value) {
-	c.variables[0][name] = value
+	c.dynamic[0][name] = value
 }
 
 var errUndefinedKeyword = errors.New("errUndefinedKeyword")
@@ -75,14 +77,67 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if err != nil {
 			return nil, err
 		}
-		c.variables[len(c.variables)-1][name] = value
+		c.dynamic[len(c.dynamic)-1][name] = value
 		return value, nil
+
+	// 字句スコープから変数を見つけ出し、その変数に値を代入する
+	case "setl":
+		if len(arguments) != 2 {
+			return nil, fmt.Errorf(justNArg, 2)
+		}
+		name, ok := arguments[0].IsSymbol()
+		if !ok {
+			return nil, fmt.Errorf("%v is not Symbol", arguments[0])
+		}
+		value, err := c.Eval(arguments[1])
+		if err != nil {
+			return nil, err
+		}
+		current := c.lexical[len(c.lexical)-1]
+		for i := len(current) - 1; 0 <= len(current); i-- {
+			_, ok := current[i][name]
+			if ok {
+				current[i][name] = value
+				return value, nil
+			}
+		}
+		return nil, fmt.Errorf("undefined lexical variable %v", name)
+
+	// 字句スコープから変数を見つけ出し、その値を返す
+	case "getl":
+		if len(arguments) != 1 {
+			return nil, fmt.Errorf(justNArg, 1)
+		}
+		name, ok := arguments[0].IsSymbol()
+		if !ok {
+			return nil, fmt.Errorf("%v is not Symbol", arguments[0])
+		}
+		current := c.lexical[len(c.lexical)-1]
+		for i := len(current) - 1; 0 <= len(current); i-- {
+			value, ok := current[i][name]
+			if ok {
+				return value, nil
+			}
+		}
+		return nil, fmt.Errorf("undefined lexical variable %v", name)
 
 	case "lambda":
 		if len(arguments) < 2 {
 			return nil, fmt.Errorf("missing parameters or function body")
 		}
-		return v.NewLambda(arguments[0], arguments[1:]), nil
+		lexical := []map[string]*v.Value{}
+		// このlambda作成が外側のlambda内で行われている場合、
+		// 外側のlambdaの字句スコープを作成するlambdaに含める
+		if 0 < len(c.lexical) {
+			lexical = c.lexical[len(c.lexical)-1]
+		}
+		// 現在のスタックを字句スコープに追加する
+		lexical = append(lexical, c.dynamic[len(c.dynamic)-1])
+		return v.NewLambda(
+			arguments[0],
+			arguments[1:],
+			lexical,
+		), nil
 
 	default:
 		return nil, errUndefinedKeyword
@@ -133,8 +188,9 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 		return result, nil
 
 	case v.Lambda:
-		c.variables = append(c.variables, map[string]*v.Value{})
 		l, _ := function.IsLambda()
+		c.dynamic = append(c.dynamic, map[string]*v.Value{})
+		c.lexical = append(c.lexical, l.Captured)
 		parameters, vla := valueutil.IntoSlice(l.Parameters)
 		if len(arguments) < len(parameters) {
 			if vla.IsSymbol_() {
@@ -148,10 +204,10 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			if !ok {
 				return nil, fmt.Errorf("%v: %v should be a symbol", calleeName, param)
 			}
-			c.variables[len(c.variables)-1][name] = arguments[i]
+			c.dynamic[len(c.dynamic)-1][name] = arguments[i]
 		}
 		if vlaName, ok := vla.IsSymbol(); ok {
-			c.variables[len(c.variables)-1][vlaName] = valueutil.FromSlice(arguments[len(parameters):])
+			c.dynamic[len(c.dynamic)-1][vlaName] = valueutil.FromSlice(arguments[len(parameters):])
 		}
 
 		var result *v.Value
@@ -159,14 +215,16 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			var err error
 			result, err = c.Eval(p)
 			if err != nil {
-				c.variables = c.variables[:len(c.variables)-1]
+				c.dynamic = c.dynamic[:len(c.dynamic)-1]
+				c.lexical = c.lexical[:len(c.lexical)-1]
 				return nil, fmt.Errorf("%v: %w", calleeName, err)
 			}
 		}
 		if result == nil {
 			panic(fmt.Sprintf("%v: len(LambdaValue.Program) == 0", calleeName))
 		}
-		c.variables = c.variables[:len(c.variables)-1]
+		c.dynamic = c.dynamic[:len(c.dynamic)-1]
+		c.lexical = c.lexical[:len(c.lexical)-1]
 		return result, nil
 
 	default:
@@ -182,12 +240,12 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 	case v.Symbol:
 		symbol, _ := expression.IsSymbol()
 		// current scope
-		result, ok := c.variables[len(c.variables)-1][symbol]
+		result, ok := c.dynamic[len(c.dynamic)-1][symbol]
 		if ok {
 			return result, nil
 		}
 		// global
-		result, ok = c.variables[0][symbol]
+		result, ok = c.dynamic[0][symbol]
 		if ok {
 			return result, nil
 		}

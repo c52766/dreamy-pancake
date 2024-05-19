@@ -18,6 +18,7 @@ func run(t *testing.T, program string) (*vp.Value, error) {
 		return nil, err
 	}
 	i := interpreter.New()
+	i.ImportBuiltin()
 	var result *vp.Value
 	for _, e := range prog {
 		result, err = i.Eval(e)
@@ -75,4 +76,39 @@ func TestSpecialFormLambda(t *testing.T) {
 	v, e = run(t, "(setq fn (lambda a a)) (fn 2 3)")
 	assert.Equal(t, nil, e)
 	assert.True(t, v.Equals(valueutil.FromSlice([]*vp.Value{vp.NewInteger(2), vp.NewInteger(3)})))
+}
+
+func TestSpecialFormSetLAndGetL(t *testing.T) {
+	// capture arguments
+	v, e := run(t, `
+		(setq cnt (lambda (c)
+			(lambda ()
+				(setl c (+ (getl c) 1)))))
+		(setq counter (cnt 0))
+		(counter)
+		(counter)
+	`)
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(2)))
+
+	// capture local variables
+	v, e = run(t, `
+		(setq cnt (lambda ()
+			(setq c 0)
+			(lambda ()
+				(setl c (+ (getl c) 1)))))
+		(setq counter (cnt))
+		(counter)
+		(counter)
+	`)
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(2)))
+
+	// faraway variables
+	v, e = run(t, `
+		(setq foo (lambda (x) (lambda () (lambda () (getl x)))))
+		(((foo 42)))
+	`)
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(42)))
 }
