@@ -10,15 +10,21 @@ import (
 )
 
 type Computer struct {
-	dynamic []map[string]*v.Value
-	lexical [][]map[string]*v.Value
+	dynamic  []map[string]*v.Value
+	lexical  [][]map[string]*v.Value
+	resolver Resolver
 }
 
 func New() *Computer {
 	return &Computer{
-		dynamic: []map[string]*v.Value{{}},
-		lexical: [][]map[string]*v.Value{},
+		dynamic:  []map[string]*v.Value{{}},
+		lexical:  [][]map[string]*v.Value{},
+		resolver: func(_ string) ([]*v.Value, error) { return nil, errors.New("resolver not provided") },
 	}
+}
+
+func (c *Computer) SetResolver(r Resolver) {
+	c.resolver = r
 }
 
 func (c *Computer) ImportBuiltin() {
@@ -138,6 +144,23 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 			arguments[1:],
 			lexical,
 		), nil
+
+	case "require":
+		if len(arguments) != 1 {
+			return nil, fmt.Errorf(justNArg, 1)
+		}
+		pkgName, ok := arguments[0].IsString()
+		if !ok {
+			return nil, fmt.Errorf("%v is not String", arguments[0])
+		}
+		program, err := c.resolver(pkgName)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range program {
+			c.Eval(p)
+		}
+		return v.NewNil(), nil
 
 	default:
 		return nil, errUndefinedKeyword

@@ -1,6 +1,7 @@
 package interpreter_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/c52766/dreamy-pancake/interpreter"
@@ -12,12 +13,22 @@ import (
 )
 
 func run(t *testing.T, program string) (*vp.Value, error) {
+	return runWithResolver(t, program, "", "")
+}
+
+func runWithResolver(t *testing.T, program string, libraryName string, library string) (*vp.Value, error) {
 	t.Helper()
 	prog, err := parser.Program(tokenizer.New(program))
 	if err != nil {
 		return nil, err
 	}
 	i := interpreter.New()
+	i.SetResolver(func(s string) ([]*vp.Value, error) {
+		if s == libraryName {
+			return parser.Program(tokenizer.New(library))
+		}
+		return nil, errors.New("missing module")
+	})
 	i.ImportBuiltin()
 	var result *vp.Value
 	for _, e := range prog {
@@ -111,4 +122,28 @@ func TestSpecialFormSetLAndGetL(t *testing.T) {
 	`)
 	assert.Equal(t, nil, e)
 	assert.True(t, v.Equals(vp.NewInteger(42)))
+}
+
+func TestSpecialFormRequire(t *testing.T) {
+	var (
+		v *vp.Value
+		e error
+	)
+
+	v, e = runWithResolver(
+		t,
+		`
+			(require "library")
+			(bar)
+			(bar)
+		`,
+		"library",
+		`
+			(setq foo 0)
+			(setq bar (lambda ()
+				(setl foo (+ foo 1))))
+		`,
+	)
+	assert.Equal(t, nil, e)
+	assert.True(t, v.Equals(vp.NewInteger(2)))
 }
