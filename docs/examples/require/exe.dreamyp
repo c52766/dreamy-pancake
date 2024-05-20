@@ -1,0 +1,19 @@
+; Run this program as follows:
+; ```sh
+; $ cd <root of the repository>
+; $ DPPATH=. go run . docs/examples/require/exe.dreamyp
+; ```
+
+; import pure.dreamyp
+(require "docs/examples/require/pure.dreamyp")
+
+(print (calculate 1 + 2)) ;=> 3
+
+; import state.dreamyp
+(require "docs/examples/require/state.dreamyp")
+
+(print (to-string "counter:" (next))) ;=> counter: 1
+(print (to-string "counter:" (next))) ;=> counter: 2
+
+; There is no private variable
+(print i) ;=> 2
