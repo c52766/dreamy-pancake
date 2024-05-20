@@ -68,6 +68,11 @@ func main() {
 
 	c := interpreter.New()
 	c.ImportBuiltin()
+	dppath := os.Getenv("DPPATH")
+	if dppath == "" {
+		dppath = "."
+	}
+	c.SetResolver(interpreter.DefaultResolver(dppath))
 
 	for _, p := range prog {
 		if _, err := c.Eval(p); err != nil {
