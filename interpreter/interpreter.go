@@ -244,6 +244,15 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 		if ok {
 			return result, nil
 		}
+		// lexical scope
+		if 0 < len(c.lexical) {
+			for _, m := range c.lexical[len(c.lexical)-1] {
+				result, ok := m[symbol]
+				if ok {
+					return result, nil
+				}
+			}
+		}
 		// global
 		result, ok = c.dynamic[0][symbol]
 		if ok {
