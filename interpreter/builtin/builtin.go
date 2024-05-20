@@ -152,7 +152,14 @@ func ToString(args []*v.Value) (*v.Value, error) {
 
 	buf := ""
 	for _, a := range args {
-		buf += " " + a.String()
+		var s string
+		if value, ok := a.IsString(); ok {
+			s = value
+		} else {
+			s = a.String()
+		}
+
+		buf += " " + s
 	}
 	return v.NewString(buf[1:]), nil
 }
