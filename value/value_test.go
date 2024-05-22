@@ -145,3 +145,58 @@ func TestValueIsLambda(t *testing.T) {
 	_, ok = v.NewNil().IsLambda()
 	assert.Equal(t, false, ok)
 }
+
+func TestValueAsInteger(t *testing.T) {
+	assert.Equal(t, int64(42), v.NewInteger(42).AsInteger())
+
+	assert.Panics(t, func() {
+		v.NewNil().AsInteger()
+	})
+}
+
+func TestValueAsSymbol(t *testing.T) {
+	assert.Equal(t, "foo", v.NewSymbol("foo").AsSymbol())
+
+	assert.Panics(t, func() {
+		v.NewNil().AsSymbol()
+	})
+}
+
+func TestValueAsCons(t *testing.T) {
+	cons := v.NewCons(v.NewInteger(1), v.NewInteger(2)).AsCons()
+	assert.True(t, cons.Car.Equals(v.NewInteger(1)))
+	assert.True(t, cons.Cdr.Equals(v.NewInteger(2)))
+
+	assert.Panics(t, func() {
+		v.NewNil().AsCons()
+	})
+}
+
+func TestValueAsFunction(t *testing.T) {
+	assert.NotPanics(t, func() {
+		v.NewFunction(func(v []*v.Value) (*v.Value, error) { return nil, nil }).
+			AsFunction()
+	})
+
+	assert.Panics(t, func() {
+		v.NewNil().AsFunction()
+	})
+}
+
+func TestValueAsString(t *testing.T) {
+	assert.Equal(t, "foo", v.NewString("foo").AsString())
+
+	assert.Panics(t, func() {
+		v.NewNil().AsString()
+	})
+}
+
+func TestValueAsLambda(t *testing.T) {
+	assert.NotPanics(t, func() {
+		v.NewLambda(nil, nil, nil).AsLambda()
+	})
+
+	assert.Panics(t, func() {
+		v.NewNil().AsLambda()
+	})
+}

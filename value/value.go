@@ -329,3 +329,57 @@ func (v *Value) IsLambda_() bool {
 	_, b := v.IsLambda()
 	return b
 }
+
+func (v *Value) AsInteger() int64 {
+	value, ok := v.IsInteger()
+	if !ok {
+		panic(fmt.Sprintf("%v (Type %v) is not Type %v", v, v.type_, Integer))
+	}
+
+	return value
+}
+
+func (v *Value) AsSymbol() string {
+	value, ok := v.IsSymbol()
+	if !ok {
+		panic(fmt.Sprintf("%v (Type %v) is not Type %v", v, v.type_, Symbol))
+	}
+
+	return value
+}
+
+func (v *Value) AsCons() ConsCell {
+	value, ok := v.IsCons()
+	if !ok {
+		panic(fmt.Sprintf("%v (Type %v) is not Type %v", v, v.type_, Cons))
+	}
+
+	return value
+}
+
+func (v *Value) AsFunction() FunctionValue {
+	value, ok := v.IsFunction()
+	if !ok {
+		panic(fmt.Sprintf("%v (Type %v) is not Type %v", v, v.type_, Function))
+	}
+
+	return value
+}
+
+func (v *Value) AsString() string {
+	value, ok := v.IsString()
+	if !ok {
+		panic(fmt.Sprintf("%v (Type %v) is not Type %v", v, v.type_, String))
+	}
+
+	return value
+}
+
+func (v *Value) AsLambda() LambdaValue {
+	value, ok := v.IsLambda()
+	if !ok {
+		panic(fmt.Sprintf("%v (Type %v) is not Type %v", v, v.type_, Lambda))
+	}
+
+	return value
+}
