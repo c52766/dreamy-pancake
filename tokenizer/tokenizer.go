@@ -114,6 +114,10 @@ func (t *Tokenizer) forceNext() (token.Token, error) {
 		i := 1
 	outer:
 		for {
+			if len(t.input) == i {
+				return token.Zero, fmt.Errorf("invalid string literal at byte %v", pos)
+			}
+
 			switch t.input[i] {
 			case '\\':
 				value = append(value, t.input[i+1])
