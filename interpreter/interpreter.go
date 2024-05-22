@@ -144,6 +144,16 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		return v.NewNil(), nil
 
+	case "eval":
+		if len(arguments) != 1 {
+			return nil, fmt.Errorf(justNArg, 1)
+		}
+		value, err := c.Eval(arguments[0])
+		if err != nil {
+			return nil, err
+		}
+		return c.Eval(value)
+
 	default:
 		return nil, errUndefinedKeyword
 	}

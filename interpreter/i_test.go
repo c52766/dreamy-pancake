@@ -147,3 +147,16 @@ func TestSpecialFormRequire(t *testing.T) {
 	assert.Equal(t, nil, e)
 	assert.True(t, v.Equals(vp.NewInteger(2)))
 }
+
+func TestSpecialFormEval(t *testing.T) {
+	v, e := run(t, "(eval 1)")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewInteger(1)))
+
+	_, e = run(t, "(eval 'foo)")
+	assert.NotNil(t, e)
+
+	v, e = run(t, "(setq foo 'bar) (eval 'foo)")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewSymbol("bar")))
+}
