@@ -1,7 +1,6 @@
 package value
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 )
@@ -132,15 +131,15 @@ func (v *Value) String() string {
 		return "<true>"
 
 	case Cons:
-		head, _ := v.ExpectCons()
+		head := v.AsCons()
 		buf := "(" + head.Car.String()
 
 		for {
-			if err := head.Cdr.ExpectNil(); err == nil {
+			if head.Cdr.IsNil() {
 				return buf + ")"
 			}
-			cons, err := head.Cdr.ExpectCons()
-			if err != nil {
+			cons, ok := head.Cdr.IsCons()
+			if !ok {
 				return buf + " . " + head.Cdr.String() + ")"
 			}
 			buf += " " + cons.Car.String()
@@ -157,69 +156,6 @@ func (v *Value) String() string {
 	panic(fmt.Sprintf("invalid _Type value %v", v.type_))
 }
 
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectInteger() (int64, error) {
-	if v.type_ != Integer {
-		return 0, errors.New("not Integer")
-	}
-
-	return v.value.(int64), nil
-}
-
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectSymbol() (string, error) {
-	if v.type_ != Symbol {
-		return "", errors.New("not Symbol")
-	}
-
-	return v.value.(string), nil
-}
-
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectCons() (ConsCell, error) {
-	if v.type_ != Cons {
-		return ConsCell{}, errors.New("not Cons")
-	}
-
-	return v.value.(ConsCell), nil
-}
-
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectFunction() (FunctionValue, error) {
-	if v.type_ != Function {
-		return nil, errors.New("not Function")
-	}
-
-	return v.value.(FunctionValue), nil
-}
-
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectNil() error {
-	if v.type_ != Nil {
-		return errors.New("not Nil")
-	}
-
-	return nil
-}
-
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectString() (string, error) {
-	if v.type_ != String {
-		return "", errors.New("not String")
-	}
-
-	return v.value.(string), nil
-}
-
-// Deprecated: use Is* and Is*_
-func (v *Value) ExpectLambda() (LambdaValue, error) {
-	if v.type_ != Lambda {
-		return LambdaValue{}, errors.New("not Lambda")
-	}
-
-	return v.value.(LambdaValue), nil
-}
-
 func (lhs *Value) Equals(rhs *Value) bool {
 	if lhs.type_ != rhs.type_ {
 		return false
@@ -231,8 +167,8 @@ func (lhs *Value) Equals(rhs *Value) bool {
 	}
 
 	if lhs.type_ == Cons {
-		l, _ := lhs.ExpectCons()
-		r, _ := rhs.ExpectCons()
+		l := lhs.AsCons()
+		r := rhs.AsCons()
 		return l.Car.Equals(r.Car) && l.Cdr.Equals(r.Cdr)
 	}
 
