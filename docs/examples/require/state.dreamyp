@@ -3,4 +3,4 @@
 (setq i 0)
 
 (setq next (lambda ()
-    (setl i (+ 1 (getl i)))))
+    (setl i (+ 1 i))))

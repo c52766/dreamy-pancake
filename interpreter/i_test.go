@@ -89,12 +89,12 @@ func TestSpecialFormLambda(t *testing.T) {
 	assert.True(t, v.Equals(valueutil.FromSlice([]*vp.Value{vp.NewInteger(2), vp.NewInteger(3)})))
 }
 
-func TestSpecialFormSetLAndGetL(t *testing.T) {
+func TestSpecialFormSetL(t *testing.T) {
 	// capture arguments
 	v, e := run(t, `
 		(setq cnt (lambda (c)
 			(lambda ()
-				(setl c (+ (getl c) 1)))))
+				(setl c (+ c 1)))))
 		(setq counter (cnt 0))
 		(counter)
 		(counter)
@@ -107,7 +107,7 @@ func TestSpecialFormSetLAndGetL(t *testing.T) {
 		(setq cnt (lambda ()
 			(setq c 0)
 			(lambda ()
-				(setl c (+ (getl c) 1)))))
+				(setl c (+ c 1)))))
 		(setq counter (cnt))
 		(counter)
 		(counter)
@@ -117,7 +117,7 @@ func TestSpecialFormSetLAndGetL(t *testing.T) {
 
 	// faraway variables
 	v, e = run(t, `
-		(setq foo (lambda (x) (lambda () (lambda () (getl x)))))
+		(setq foo (lambda (x) (lambda () (lambda () x))))
 		(((foo 42)))
 	`)
 	assert.Equal(t, nil, e)

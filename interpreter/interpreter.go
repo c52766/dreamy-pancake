@@ -109,24 +109,6 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		return nil, fmt.Errorf("undefined lexical variable %v", name)
 
-	// 字句スコープから変数を見つけ出し、その値を返す
-	case "getl":
-		if len(arguments) != 1 {
-			return nil, fmt.Errorf(justNArg, 1)
-		}
-		name, ok := arguments[0].IsSymbol()
-		if !ok {
-			return nil, fmt.Errorf("%v is not Symbol", arguments[0])
-		}
-		current := c.lexical[len(c.lexical)-1]
-		for i := len(current) - 1; 0 <= len(current); i-- {
-			value, ok := current[i][name]
-			if ok {
-				return value, nil
-			}
-		}
-		return nil, fmt.Errorf("undefined lexical variable %v", name)
-
 	case "lambda":
 		if len(arguments) < 2 {
 			return nil, fmt.Errorf("missing parameters or function body")
