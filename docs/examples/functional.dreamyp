@@ -1,0 +1,19 @@
+; (a -> b) -> List a -> List b
+(setq map (lambda (f)
+    (setq self (lambda (xs)
+        (if (cdr xs)
+            (cons (f (car xs)) (self (cdr xs)))
+            (cons (f (car xs)) ()))))
+    self))
+
+; List Integer
+(setq list '(1 2 3 4 5))
+(print list) ;=> (1 2 3 4 5)
+
+; Integer -> Integer
+(setq *2 (lambda (x) (* x 2)))
+
+; List Integer -> List Integer
+(setq map*2 (map *2))
+
+(print (map*2 list)) ;=> (2 4 6 8 10)
