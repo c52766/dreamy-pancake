@@ -188,6 +188,7 @@ func (v *Value) IsInteger() (int64, bool) {
 	return v.value.(int64), true
 }
 
+// Deprecated: use Is and As
 func (v *Value) IsInteger_() bool {
 	_, b := v.IsInteger()
 	return b
@@ -201,6 +202,7 @@ func (v *Value) IsSymbol() (string, bool) {
 	return v.value.(string), true
 }
 
+// Deprecated: use Is and As
 func (v *Value) IsSymbol_() bool {
 	_, b := v.IsSymbol()
 	return b
@@ -214,6 +216,7 @@ func (v *Value) IsCons() (ConsCell, bool) {
 	return v.value.(ConsCell), true
 }
 
+// Deprecated: use Is and As
 func (v *Value) IsCons_() bool {
 	_, b := v.IsCons()
 	return b
@@ -227,6 +230,7 @@ func (v *Value) IsFunction() (FunctionValue, bool) {
 	return v.value.(FunctionValue), true
 }
 
+// Deprecated: use Is and As
 func (v *Value) IsFunction_() bool {
 	_, b := v.IsFunction()
 	return b
@@ -248,6 +252,7 @@ func (v *Value) IsString() (string, bool) {
 	return v.value.(string), true
 }
 
+// Deprecated: use Is and As
 func (v *Value) IsString_() bool {
 	_, b := v.IsString()
 	return b
@@ -261,6 +266,7 @@ func (v *Value) IsLambda() (LambdaValue, bool) {
 	return v.value.(LambdaValue), true
 }
 
+// Deprecated: use Is and As
 func (v *Value) IsLambda_() bool {
 	_, b := v.IsLambda()
 	return b
