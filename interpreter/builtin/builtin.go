@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	v "github.com/c52766/dreamy-pancake/value"
-	"github.com/c52766/dreamy-pancake/valueutil"
 )
 
 var Functions map[string]*v.Value = map[string]*v.Value{
@@ -58,11 +57,18 @@ func Print(args []*v.Value) (*v.Value, error) {
 }
 
 func Equals(args []*v.Value) (*v.Value, error) {
-	if len(args) != 2 {
-		return nil, fmt.Errorf(justNArg, 2)
+	if len(args) < 2 {
+		return v.NewTrue(), nil
 	}
 
-	return valueutil.FromBool(args[0].Equals(args[1])), nil
+	lhs := args[0]
+	for _, rhs := range args[1:] {
+		if !lhs.Equals(rhs) {
+			return v.NewNil(), nil
+		}
+	}
+
+	return v.NewTrue(), nil
 }
 
 func Add(args []*v.Value) (*v.Value, error) {
