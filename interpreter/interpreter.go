@@ -261,8 +261,9 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 		}
 		// lexical scope
 		if 0 < len(c.lexical) {
-			for _, m := range c.lexical[len(c.lexical)-1] {
-				result, ok := m[symbol]
+			scope := c.lexical[len(c.lexical)-1]
+			for i := len(scope); 0 < i; i-- {
+				result, ok := scope[i-1][symbol]
 				if ok {
 					return result, nil
 				}
