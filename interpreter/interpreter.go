@@ -43,6 +43,10 @@ const (
 	nToMArg    = "too few arguments (%v to %v argument(s) required)"
 )
 
+func (c *Computer) lexicalLastLast() map[string]*v.Value {
+	return c.lexical[len(c.lexical)-1][len(c.lexical[len(c.lexical)-1])-1]
+}
+
 func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value, error) {
 	switch name {
 	case "if":
@@ -81,7 +85,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if err != nil {
 			return nil, err
 		}
-		c.lexical[len(c.lexical)-1][len(c.lexical)-1][name] = value
+		c.lexicalLastLast()[name] = value
 		return value, nil
 
 	// 字句スコープから変数を見つけ出し、その変数に値を代入する
@@ -221,10 +225,10 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			if !ok {
 				return nil, fmt.Errorf("%v: %v should be a symbol", calleeName, param)
 			}
-			c.lexical[len(c.lexical)-1][len(c.lexical)-1][name] = arguments[i]
+			c.lexicalLastLast()[name] = arguments[i]
 		}
 		if vlaName, ok := vla.IsSymbol(); ok {
-			c.lexical[len(c.lexical)-1][len(c.lexical)-1][vlaName] =
+			c.lexicalLastLast()[vlaName] =
 				valueutil.FromSlice(arguments[len(parameters):])
 		}
 
