@@ -210,7 +210,7 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 		// 仮引数と同じ名前の変数に実引数を代入する
 		parameters, vla := valueutil.IntoSlice(l.Parameters)
 		if len(arguments) < len(parameters) {
-			if vla.IsSymbol_() {
+			if _, ok := vla.IsSymbol(); ok {
 				return nil, fmt.Errorf("%v: "+nOrMoreArg, calleeName, len(parameters))
 			} else {
 				return nil, fmt.Errorf("%v: "+justNArg, calleeName, len(parameters))
