@@ -10,15 +10,13 @@ import (
 )
 
 type Computer struct {
-	dynamic  []map[string]*v.Value
 	lexical  [][]map[string]*v.Value
 	resolver Resolver
 }
 
 func New() *Computer {
 	return &Computer{
-		dynamic:  []map[string]*v.Value{{}},
-		lexical:  [][]map[string]*v.Value{},
+		lexical:  [][]map[string]*v.Value{{{}}},
 		resolver: func(_ string) ([]*v.Value, error) { return nil, errors.New("resolver not provided") },
 	}
 }
@@ -29,12 +27,12 @@ func (c *Computer) SetResolver(r Resolver) {
 
 func (c *Computer) ImportBuiltin() {
 	for k, v := range builtin.Functions {
-		c.dynamic[0][k] = v
+		c.lexical[0][0][k] = v
 	}
 }
 
 func (c *Computer) AddGlobal(name string, value *v.Value) {
-	c.dynamic[0][name] = value
+	c.lexical[0][0][name] = value
 }
 
 var errUndefinedKeyword = errors.New("errUndefinedKeyword")
@@ -83,7 +81,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if err != nil {
 			return nil, err
 		}
-		c.dynamic[len(c.dynamic)-1][name] = value
+		c.lexical[len(c.lexical)-1][len(c.lexical)-1][name] = value
 		return value, nil
 
 	// 字句スコープから変数を見つけ出し、その変数に値を代入する
@@ -113,14 +111,8 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if len(arguments) < 2 {
 			return nil, fmt.Errorf("missing parameters or function body")
 		}
-		lexical := []map[string]*v.Value{}
-		// このlambda作成が外側のlambda内で行われている場合、
-		// 外側のlambdaの字句スコープを作成するlambdaに含める
-		if 0 < len(c.lexical) {
-			lexical = c.lexical[len(c.lexical)-1]
-		}
-		// 現在のスタックを字句スコープに追加する
-		lexical = append(lexical, c.dynamic[len(c.dynamic)-1])
+		// 新しいlambdaに現在の字句スコープを持たせる。この値は呼び出しの際に使用される。
+		lexical := c.lexical[len(c.lexical)-1]
 		return v.NewLambda(
 			arguments[0],
 			arguments[1:],
@@ -204,8 +196,18 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 
 	case v.Lambda:
 		l, _ := function.IsLambda()
-		c.dynamic = append(c.dynamic, map[string]*v.Value{})
-		c.lexical = append(c.lexical, l.Captured)
+
+		// スタックに領域を設ける
+		c.lexical = append(c.lexical, append(
+			l.Captured,
+			map[string]*v.Value{}, // setqと引数用の領域
+		))
+		defer func() {
+			// 上で追加したスライスをc.lexicalから削除する
+			c.lexical = c.lexical[:len(c.lexical)-1]
+		}()
+
+		// 仮引数と同じ名前の変数に実引数を代入する
 		parameters, vla := valueutil.IntoSlice(l.Parameters)
 		if len(arguments) < len(parameters) {
 			if vla.IsSymbol_() {
@@ -219,27 +221,26 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			if !ok {
 				return nil, fmt.Errorf("%v: %v should be a symbol", calleeName, param)
 			}
-			c.dynamic[len(c.dynamic)-1][name] = arguments[i]
+			c.lexical[len(c.lexical)-1][len(c.lexical)-1][name] = arguments[i]
 		}
 		if vlaName, ok := vla.IsSymbol(); ok {
-			c.dynamic[len(c.dynamic)-1][vlaName] = valueutil.FromSlice(arguments[len(parameters):])
+			c.lexical[len(c.lexical)-1][len(c.lexical)-1][vlaName] =
+				valueutil.FromSlice(arguments[len(parameters):])
 		}
 
+		// コードを実行する
 		var result *v.Value
 		for _, p := range l.Program {
 			var err error
 			result, err = c.Eval(p)
 			if err != nil {
-				c.dynamic = c.dynamic[:len(c.dynamic)-1]
-				c.lexical = c.lexical[:len(c.lexical)-1]
 				return nil, fmt.Errorf("%v: %w", calleeName, err)
 			}
 		}
 		if result == nil {
 			panic(fmt.Sprintf("%v: len(LambdaValue.Program) == 0", calleeName))
 		}
-		c.dynamic = c.dynamic[:len(c.dynamic)-1]
-		c.lexical = c.lexical[:len(c.lexical)-1]
+
 		return result, nil
 
 	default:
@@ -254,26 +255,15 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 
 	case v.Symbol:
 		symbol, _ := expression.IsSymbol()
-		// current scope
-		result, ok := c.dynamic[len(c.dynamic)-1][symbol]
-		if ok {
-			return result, nil
-		}
-		// lexical scope
-		if 0 < len(c.lexical) {
-			scope := c.lexical[len(c.lexical)-1]
-			for i := len(scope); 0 < i; i-- {
-				result, ok := scope[i-1][symbol]
-				if ok {
-					return result, nil
-				}
+
+		scope := c.lexical[len(c.lexical)-1]
+		for i := len(scope); 0 < i; i-- {
+			result, ok := scope[i-1][symbol]
+			if ok {
+				return result, nil
 			}
 		}
-		// global
-		result, ok = c.dynamic[0][symbol]
-		if ok {
-			return result, nil
-		}
+
 		return nil, fmt.Errorf("undefined variable %v", symbol)
 
 	case v.Cons:
