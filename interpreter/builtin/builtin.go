@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	v "github.com/c52766/dreamy-pancake/value"
+	"github.com/c52766/dreamy-pancake/valueutil"
 )
 
 var Functions map[string]*v.Value = map[string]*v.Value{
@@ -20,6 +21,8 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"to-integer": v.NewFunction(ToInteger),
 	"to-string":  v.NewFunction(ToString),
 	"cons":       v.NewFunction(Cons),
+	"car":        v.NewFunction(Car),
+	"cdr":        v.NewFunction(Cdr),
 }
 
 func typeCheck(value *v.Value, type_ v.Type) error {
@@ -177,4 +180,20 @@ func Cons(args []*v.Value) (*v.Value, error) {
 	}
 
 	return v.NewCons(args[0], args[1]), nil
+}
+
+func Car(args []*v.Value) (*v.Value, error) {
+	if len(args) != 1 {
+		return nil, fmt.Errorf(justNArg, 1)
+	}
+
+	return valueutil.Car(args[0])
+}
+
+func Cdr(args []*v.Value) (*v.Value, error) {
+	if len(args) != 1 {
+		return nil, fmt.Errorf(justNArg, 1)
+	}
+
+	return valueutil.Cdr(args[0])
 }
