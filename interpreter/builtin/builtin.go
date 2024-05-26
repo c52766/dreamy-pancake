@@ -19,6 +19,7 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"input":      v.NewFunction(Input),
 	"to-integer": v.NewFunction(ToInteger),
 	"to-string":  v.NewFunction(ToString),
+	"cons":       v.NewFunction(Cons),
 }
 
 func typeCheck(value *v.Value, type_ v.Type) error {
@@ -168,4 +169,12 @@ func ToString(args []*v.Value) (*v.Value, error) {
 		buf += " " + s
 	}
 	return v.NewString(buf[1:]), nil
+}
+
+func Cons(args []*v.Value) (*v.Value, error) {
+	if len(args) != 2 {
+		return nil, fmt.Errorf(justNArg, 2)
+	}
+
+	return v.NewCons(args[0], args[1]), nil
 }
