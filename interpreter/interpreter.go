@@ -102,7 +102,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 			return nil, err
 		}
 		current := c.lexical[len(c.lexical)-1]
-		for i := len(current) - 1; 0 <= len(current); i-- {
+		for i := len(current) - 1; 0 <= i; i-- {
 			_, ok := current[i][name]
 			if ok {
 				current[i][name] = value
