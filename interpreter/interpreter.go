@@ -73,7 +73,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		return arguments[0], nil
 
-	case "setq":
+	case "setq", "define":
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf(justNArg, 2)
 		}
@@ -89,7 +89,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		return value, nil
 
 	// 字句スコープから変数を見つけ出し、その変数に値を代入する
-	case "setl":
+	case "setl", "update":
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf(justNArg, 2)
 		}
