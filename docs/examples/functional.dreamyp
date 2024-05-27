@@ -1,19 +1,37 @@
-; (a -> b) -> List a -> List b
-(setq map (lambda (f)
-    (setq self (lambda (xs)
+; (a -> b) -> [a] -> [b]
+(define map (lambda (f)
+    (define self (lambda (xs)
         (if (cdr xs)
             (cons (f (car xs)) (self (cdr xs)))
             (cons (f (car xs)) ()))))
     self))
 
-; List Integer
-(setq list '(1 2 3 4 5))
-(print list) ;=> (1 2 3 4 5)
-
 ; Integer -> Integer
-(setq *2 (lambda (x) (* x 2)))
+(define *2 (lambda (x) (* x 2)))
 
-; List Integer -> List Integer
-(setq map*2 (map *2))
+; [Integer] -> [Integer]
+(define map*2 (map *2))
 
+; [Integer]
+(define list '(1 2 3 4 5))
+
+(print list)         ;=> (1 2 3 4 5)
 (print (map*2 list)) ;=> (2 4 6 8 10)
+
+; [[a]] -> [a]
+(define flat (lambda (xs)
+    ; ([a], [a]) -> [a]
+    (define ++ (lambda (a b)
+        (if a
+            (cons (car a) (++ (cdr a) b))
+            b)))
+
+    (if (cdr xs)
+        (++ (car xs) (flat (cdr xs)))
+        (car xs))))
+
+; [[Integer]]
+(define list '((1 2) (3 4) (5 6) (7 8 9)))
+
+(print list)        ;=> ((1 2) (3 4) (5 6) (7 8 9))
+(print (flat list)) ;=> (1 2 3 4 5 6 7 8 9)
