@@ -23,6 +23,8 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"cons":       v.NewFunction(Cons),
 	"car":        v.NewFunction(Car),
 	"cdr":        v.NewFunction(Cdr),
+	"<":          v.NewFunction(LessThan),
+	"<=":         v.NewFunction(LessThanOrEqualTo),
 }
 
 func typeCheck(value *v.Value, type_ v.Type) error {
@@ -196,4 +198,48 @@ func Cdr(args []*v.Value) (*v.Value, error) {
 	}
 
 	return valueutil.Cdr(args[0])
+}
+
+func LessThan(args []*v.Value) (*v.Value, error) {
+	if len(args) < 1 {
+		return nil, fmt.Errorf(nOrMoreArg, 2)
+	}
+
+	lhs := int64(-9223372036854775808)
+
+	for _, rhsV := range args {
+		rhs, ok := rhsV.IsInteger()
+		if !ok {
+			return nil, fmt.Errorf("%v is not Integer", rhs)
+		}
+
+		if lhs >= rhs {
+			return v.NewNil(), nil
+		}
+		lhs = rhs
+	}
+
+	return v.NewTrue(), nil
+}
+
+func LessThanOrEqualTo(args []*v.Value) (*v.Value, error) {
+	if len(args) < 1 {
+		return nil, fmt.Errorf(nOrMoreArg, 2)
+	}
+
+	lhs := int64(-9223372036854775808)
+
+	for _, rhsV := range args {
+		rhs, ok := rhsV.IsInteger()
+		if !ok {
+			return nil, fmt.Errorf("%v is not Integer", rhs)
+		}
+
+		if lhs > rhs {
+			return v.NewNil(), nil
+		}
+		lhs = rhs
+	}
+
+	return v.NewTrue(), nil
 }
