@@ -25,12 +25,10 @@ func leftMoreThanRight(s string) bool {
 	return l > r
 }
 
-func Run(in io.Reader, out io.Writer) {
+func Run(c *interpreter.Computer, in io.Reader, out io.Writer) {
 	signal.Ignore(os.Interrupt)
 
 	sc := bufio.NewScanner(in)
-	i := interpreter.New()
-	i.ImportBuiltin()
 	buf := ""
 	for {
 		if buf == "" {
@@ -52,7 +50,7 @@ func Run(in io.Reader, out io.Writer) {
 			fmt.Fprintln(out, err)
 		} else {
 			for _, expr := range prog {
-				value, err := i.Eval(expr)
+				value, err := c.Eval(expr)
 				if err != nil {
 					fmt.Fprintln(out, "error:", err)
 				} else {

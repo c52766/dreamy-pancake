@@ -22,8 +22,16 @@ var (
 func main() {
 	flag.Parse()
 
+	c := interpreter.New()
+	c.ImportBuiltin()
+	dppath := os.Getenv("DPPATH")
+	if dppath == "" {
+		dppath = "."
+	}
+	c.SetResolver(interpreter.DefaultResolver(dppath))
+
 	if *fRepl {
-		repl.Run(os.Stdin, os.Stdout)
+		repl.Run(c, os.Stdin, os.Stdout)
 		return
 	}
 
@@ -65,14 +73,6 @@ func main() {
 			fmt.Printf("P> %v\n", p)
 		}
 	}
-
-	c := interpreter.New()
-	c.ImportBuiltin()
-	dppath := os.Getenv("DPPATH")
-	if dppath == "" {
-		dppath = "."
-	}
-	c.SetResolver(interpreter.DefaultResolver(dppath))
 
 	for _, p := range prog {
 		if _, err := c.Eval(p); err != nil {
