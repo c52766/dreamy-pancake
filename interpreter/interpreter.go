@@ -254,7 +254,7 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 
 func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 	switch expression.Type() {
-	case v.Integer, v.Function, v.Nil, v.String:
+	case v.Integer, v.Function, v.Nil, v.String, v.True, v.Lambda:
 		return expression, nil
 
 	case v.Symbol:
