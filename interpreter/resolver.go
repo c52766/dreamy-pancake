@@ -11,7 +11,7 @@ import (
 
 type Resolver = func(string) ([]*v.Value, error)
 
-func DefaultResolver(root string) Resolver {
+func SimpleResolver(root string) Resolver {
 	return func(path string) ([]*v.Value, error) {
 		bytes, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil {

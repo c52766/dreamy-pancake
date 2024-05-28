@@ -28,7 +28,7 @@ func main() {
 	if dppath == "" {
 		dppath = "."
 	}
-	c.SetResolver(interpreter.DefaultResolver(dppath))
+	c.SetResolver(interpreter.SimpleResolver(dppath))
 
 	if *fRepl {
 		repl.Run(c, os.Stdin, os.Stdout)
