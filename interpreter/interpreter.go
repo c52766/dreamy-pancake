@@ -136,7 +136,10 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 			return nil, err
 		}
 		for _, p := range program {
-			c.Eval(p)
+			_, err := c.Eval(p)
+			if err != nil {
+				return nil, fmt.Errorf(`package "%s": %w`, pkgName, err)
+			}
 		}
 		return v.NewNil(), nil
 
