@@ -1,72 +1,122 @@
-// Program = Expression*
+// Program = EOF
+//         | Expression Program
 //
-// Expression = QuoteExpression
-//            | IntegerExpression
-//            | SymbolExpression
-//            | StringExpression
-//            | ListExpression
+// Expression = Literal
+//            | Quote
+//            | ListHead
 //
-// QuoteExpression = QUOTE Expression
+// Literal = INTEGER
+//         | SYMBOL
+//         | STRING
 //
-// IntegerExpression = INTEGER
+// Quote = QUOTE Expression
 //
-// SymbolExpression = SYMBOL
+// ListHead = LEFTPAREN ListBody
 //
-// StringExpression = STRING
+// ListBody = RIGHTPAREN
+//          | Expression ListTail
 //
-// ListExpression = LEFTPAREN Expression* (DOT Expression)? RIGHTPAREN
+// ListTail = RIGHTPAREN
+//          | DOT Expression RIGHTPAREN
+//          | Expression ListTail
 
 package parser
 
 import (
+	"slices"
+
 	"github.com/c52766/dreamy-pancake/token"
 	"github.com/c52766/dreamy-pancake/tokenizer"
 	vp "github.com/c52766/dreamy-pancake/value"
 )
 
-var _ error = (*ParseError)(nil)
+type tr = *tokenizer.Tokenizer
+type v = *vp.Value
 
-type tr = tokenizer.Tokenizer
-type v = vp.Value
-type parser = func(*tr) (*v, error)
-
-func Program(tr *tr) ([]*v, error) {
-	prog := []*v{}
+// = EOF
+// | Expression Program
+func Program(tr tr) ([]v, error) {
+	result := []v{}
 
 	for {
-		if err := isSign(tr, token.EOF); err == nil {
-			break
-		}
-
-		expr, err := Expression(tr)
+		t, err := tr.Peek()
 		if err != nil {
 			return nil, err
 		}
 
-		prog = append(prog, expr)
-	}
+		// Program = EOF
+		if t.Kind() == token.EOF {
+			return result, nil
+		}
 
-	return prog, nil
+		// Program = Expression Program
+		v, err := Expression(tr)
+		if err != nil {
+			return nil, err
+		}
+
+		result = append(result, v)
+	}
 }
 
-var memoExpression parser
+// = Quote
+// | Literal
+// | ListHead
+func Expression(tr tr) (v, error) {
+	var errQuote, errLiteral, errListHead *lookaheadError
 
-func Expression(tr *tr) (*v, error) {
-	if memoExpression == nil {
-		memoExpression = anyOf(QuoteExpression, IntegerExpression, SymbolExpression, StringExpression, ListExpression)
+	// Expression = Quote
+	q, err := Quote(tr)
+	if l, ok := err.(*lookaheadError); ok {
+		errQuote = l
+	} else {
+		return q, err
 	}
-	return memoExpression(tr)
+
+	// Expression = Literal
+	lt, err := Literal(tr)
+	if l, ok := err.(*lookaheadError); ok {
+		errLiteral = l
+	} else {
+		return lt, err
+	}
+
+	// Expression = ListHead
+	ls, err := ListHead(tr)
+	if l, ok := err.(*lookaheadError); ok {
+		errListHead = l
+	} else {
+		return ls, err
+	}
+
+	// create error
+	actual, err := tr.Peek()
+	if err != nil {
+		return nil, err
+	}
+	return nil, newLookaheadError(
+		actual,
+		slices.Concat(errQuote.expected, errLiteral.expected, errListHead.expected)...,
+	)
 }
 
-func QuoteExpression(tr *tr) (*v, error) {
-	err := isSign(tr, token.Quote)
+// = QUOTE Expression
+func Quote(tr tr) (v, error) {
+	initial, err := tr.Peek()
 	if err != nil {
 		return nil, err
 	}
 
+	// QUOTE
+	if initial.Kind() != token.Quote {
+		return nil, newLookaheadError(initial, token.Quote)
+	}
+	tr.Consume()
+
+	// Expression
 	expr, err := Expression(tr)
 	if err != nil {
-		return nil, err
+		return nil, newSyntaxError(err)
 	}
 
 	return vp.NewCons(
@@ -78,125 +128,150 @@ func QuoteExpression(tr *tr) (*v, error) {
 	), nil
 }
 
-func IntegerExpression(tr *tr) (*v, error) {
-	t, err := is(tr, token.Integer)
+// = INTEGER
+// | SYMBOL
+// | STRING
+func Literal(tr tr) (v, error) {
+	initial, err := tr.Peek()
 	if err != nil {
 		return nil, err
 	}
 
-	value, _ := t.ExpectInteger()
-	return vp.NewInteger(value), nil
+	switch initial.Kind() {
+	// Literal = INTEGER
+	case token.Integer:
+		tr.Consume()
+		value, _ := initial.ExpectInteger()
+		return vp.NewInteger(value), nil
+
+	// Literal = SYMBOL
+	case token.Symbol:
+		tr.Consume()
+		value, _ := initial.ExpectSymbol()
+		return vp.NewSymbol(value), nil
+
+	// Literal = STRING
+	case token.String:
+		tr.Consume()
+		value, _ := initial.ExpectString()
+		return vp.NewString(value), nil
+
+	default:
+		return nil, newLookaheadError(initial, token.Integer, token.Symbol, token.String)
+	}
 }
 
-func SymbolExpression(tr *tr) (*v, error) {
-	t, err := is(tr, token.Symbol)
+// = LEFTPAREN ListBody
+func ListHead(tr tr) (v, error) {
+	initial, err := tr.Peek()
 	if err != nil {
 		return nil, err
 	}
 
-	value, _ := t.ExpectSymbol()
-	return vp.NewSymbol(value), nil
+	// LEFTPAREN
+	if initial.Kind() != token.LeftParen {
+		return nil, newLookaheadError(initial, token.LeftParen)
+	}
+	tr.Consume()
+
+	// ListBody
+	body, err := ListBody(tr)
+	if err != nil {
+		return nil, newSyntaxError(err)
+	}
+
+	return body, err
 }
 
-func StringExpression(tr *tr) (*v, error) {
-	t, err := is(tr, token.String)
+// = RIGHTPAREN
+// | Expression ListTail
+func ListBody(tr tr) (v, error) {
+	initial, err := tr.Peek()
 	if err != nil {
 		return nil, err
 	}
 
-	value, _ := t.ExpectString()
-	return vp.NewString(value), nil
-}
-
-func ListExpression(tr *tr) (*v, error) {
-	if err := isSign(tr, token.LeftParen); err != nil {
-		return nil, err
-	}
-
-	// 要素数が0
-	if isSign(tr, token.RightParen) == nil {
+	switch initial.Kind() {
+	// ListBody = RIGHTPAREN
+	case token.RightParen:
+		tr.Consume()
 		return vp.NewNil(), nil
-	}
 
-	values := []*vp.Value{}
-
-	for {
-		expr, err := Expression(tr)
+	// ListBody = Expression ListTail
+	default:
+		// Expression
+		car, err := Expression(tr)
 		if err != nil {
-			break
+			if e, ok := err.(*lookaheadError); ok {
+				return nil, newLookaheadError(e.actual, append(e.expected, token.RightParen)...)
+			}
+			return nil, err
 		}
 
-		values = append(values, expr)
+		// ListTail
+		cdr, err := ListTail(tr)
+		if err != nil {
+			return nil, newSyntaxError(err)
+		}
+
+		return vp.NewCons(car, cdr), nil
+	}
+}
+
+// = RIGHTPAREN
+// | DOT Expression RIGHTPAREN
+// | Expression ListTail
+func ListTail(tr tr) (v, error) {
+	initial, err := tr.Peek()
+	if err != nil {
+		return nil, err
 	}
 
-	var lastCdr *vp.Value
-	if isSign(tr, token.Dot) == nil {
-		var err error
-		lastCdr, err = Expression(tr)
+	switch initial.Kind() {
+	// ListTail = RIGHTPAREN
+	case token.RightParen:
+		tr.Consume()
+		return vp.NewNil(), nil
+
+	// ListTail = DOT Expression RIGHTPAREN
+	case token.Dot:
+		tr.Consume()
+
+		// Expression
+		terminal, err := Expression(tr)
+		if err != nil {
+			return nil, newSyntaxError(err)
+		}
+
+		// RIGHTPAREN
+		t, err := tr.Peek()
 		if err != nil {
 			return nil, err
 		}
-	}
+		if t.Kind() != token.RightParen {
+			return nil, newSyntaxError(newLookaheadError(t, token.RightParen))
+		}
+		tr.Consume()
 
-	// 閉じ括弧がない
-	if err := isSign(tr, token.RightParen); err != nil {
-		return nil, err
-	}
+		return terminal, nil
 
-	last := vp.NewNil()
-	if lastCdr != nil {
-		last = lastCdr
-	}
-
-	for i := len(values) - 1; 0 <= i; i-- {
-		last = vp.NewCons(values[i], last)
-	}
-
-	return last, nil
-}
-
-// tr.Peekを呼び、エラーはそのまま返し、TokenKindが一致しない場合はParseErrorを返し、
-// 合致したらtr.Consumeを呼んでからそのトークンを返す。
-func is(tr *tr, kind token.TokenKind) (token.Token, error) {
-	t, err := tr.Peek()
-	if err != nil {
-		return token.Zero, err
-	}
-	if t.Is(kind) {
-		return tr.Consume()
-	}
-	return token.Zero, newError(t, kind)
-}
-
-// isの結果から第1戻り値を捨てる。
-func isSign(tr *tr, kind token.TokenKind) error {
-	_, err := is(tr, kind)
-	return err
-}
-
-func anyOf(parsers ...parser) parser {
-	if len(parsers) == 0 {
-		panic("len(parsers) == 0")
-	}
-
-	return func(t *tr) (*v, error) {
-		errors := []*ParseError{}
-
-		for _, p := range parsers {
-			v, err := p(t)
-
-			if err == nil {
-				return v, nil
+	// ListTail = Expression ListTail
+	default:
+		// Expression
+		car, err := Expression(tr)
+		if err != nil {
+			if e, ok := err.(*lookaheadError); ok {
+				return nil, newLookaheadError(e.actual, append(e.expected, token.RightParen, token.Dot)...)
 			}
-
-			cast, isParseError := err.(*ParseError)
-			if !isParseError {
-				return nil, err
-			}
-
-			errors = append(errors, cast)
+			return nil, err
 		}
 
-		return nil, errors[len(errors)-1]
+		// ListTail
+		cdr, err := ListTail(tr)
+		if err != nil {
+			return nil, newSyntaxError(err)
+		}
+
+		return vp.NewCons(car, cdr), nil
 	}
 }

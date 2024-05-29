@@ -6,19 +6,41 @@ import (
 	"github.com/c52766/dreamy-pancake/token"
 )
 
-type ParseError struct {
-	wanted []token.TokenKind
-	got    token.Token
+// 先頭の先読みで規則に一致しなかった場合に返却するエラー
+type lookaheadError struct {
+	expected []token.TokenKind
+	actual   token.Token
 }
 
-func (e *ParseError) Error() string {
-	return fmt.Sprintf("expected %v, but got %v (%+v)", e.wanted, e.got.Kind().String(), e.got)
+func newLookaheadError(actual token.Token, expected ...token.TokenKind) error {
+	return &lookaheadError{
+		expected: expected,
+		actual:   actual,
+	}
 }
 
-func (e *ParseError) Append(kind ...token.TokenKind) *ParseError {
-	return &ParseError{wanted: append(e.wanted, kind...), got: e.got}
+func (l *lookaheadError) Error() string {
+	return fmt.Sprintf(
+		"expected %v, but got %v(%v) at byte %v",
+		l.expected,
+		l.actual.Kind(),
+		l.actual.Value(),
+		l.actual.Position(),
+	)
 }
 
-func newError(got token.Token, wanted ...token.TokenKind) *ParseError {
-	return &ParseError{wanted: wanted, got: got}
+type syntaxError struct {
+	error
+}
+
+func newSyntaxError(err error) error {
+	if _, ok := err.(*syntaxError); ok {
+		return err
+	}
+
+	return &syntaxError{error: err}
+}
+
+func (s *syntaxError) Error() string {
+	return fmt.Sprintf("syntax error: %v", s.error)
 }

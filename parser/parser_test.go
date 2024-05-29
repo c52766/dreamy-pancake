@@ -4,61 +4,91 @@ import (
 	"testing"
 
 	"github.com/c52766/dreamy-pancake/parser"
+	"github.com/c52766/dreamy-pancake/token"
 	"github.com/c52766/dreamy-pancake/tokenizer"
-	v "github.com/c52766/dreamy-pancake/value"
+	vp "github.com/c52766/dreamy-pancake/value"
 	"github.com/stretchr/testify/assert"
 )
 
-var tn = tokenizer.New
+func ok(
+	t *testing.T,
+	parser func(*tokenizer.Tokenizer) (*vp.Value, error),
+	program string,
+	expected *vp.Value,
+) {
+	t.Helper()
 
-func TestInteger(t *testing.T) {
-	tokenizer := tn("42")
-	result, err := parser.IntegerExpression(tokenizer)
-	assert.Equal(t, nil, err)
-	assert.True(t, result.Equals(v.NewInteger(42)))
+	tokenizer := tokenizer.New(program)
+	actual, err := parser(tokenizer)
+
+	assert.Nil(t, err)
+	if !assert.True(t, actual.Equals(expected)) {
+		println(expected.String())
+		println(actual.String())
+	}
+
+	actualT, err := tokenizer.Peek()
+	assert.Nil(t, err)
+	assert.Equal(t, token.EOF, actualT.Kind())
 }
 
-func TestSymbol(t *testing.T) {
-	tokenizer := tn("foo")
-	result, err := parser.SymbolExpression(tokenizer)
-	assert.Equal(t, nil, err)
-	assert.True(t, result.Equals(v.NewSymbol("foo")))
+func TestS(t *testing.T) {
+	var (
+		v []*vp.Value
+		e error
+	)
+
+	v, e = parser.Program(tokenizer.New(`42 foo ("hello") bar`))
+	assert.Nil(t, e)
+	assert.Equal(t, 4, len(v))
+	assert.True(t, v[0].Equals(vp.NewInteger(42)))
+	assert.True(t, v[1].Equals(vp.NewSymbol("foo")))
+	assert.True(t, v[2].Equals(vp.NewCons(
+		vp.NewString("hello"),
+		vp.NewNil(),
+	)))
+	assert.True(t, v[3].Equals(vp.NewSymbol("bar")))
+}
+
+func TestLiteral(t *testing.T) {
+	// Integer
+	ok(t, parser.Literal, `42`, vp.NewInteger(42))
+
+	// Symbol
+	ok(t, parser.Literal, `foo`, vp.NewSymbol("foo"))
+
+	// String
+	ok(t, parser.Literal, `"hello"`, vp.NewString("hello"))
 }
 
 func TestQuote(t *testing.T) {
-	tokenizer := tn("'foo")
-	result, err := parser.QuoteExpression(tokenizer)
-	assert.Equal(t, nil, err)
-	assert.True(t, result.Equals(v.NewCons(v.NewSymbol("quote"), v.NewCons(v.NewSymbol("foo"), v.NewNil()))))
+	ok(t, parser.Quote, `'42`, vp.NewCons(
+		vp.NewSymbol("quote"),
+		vp.NewCons(
+			vp.NewInteger(42),
+			vp.NewNil(),
+		),
+	))
 }
 
 func TestList(t *testing.T) {
-	tokenizer := tn("(1 2 3)")
-	result, err := parser.ListExpression(tokenizer)
-	assert.Equal(t, nil, err)
-	println(result.String())
-	assert.True(t, result.Equals(v.NewCons(v.NewInteger(1), v.NewCons(v.NewInteger(2), v.NewCons(v.NewInteger(3), v.NewNil())))))
-}
+	ok(t, parser.ListHead, `()`, vp.NewNil())
 
-func TestListNil(t *testing.T) {
-	tokenizer := tn("()")
-	result, err := parser.ListExpression(tokenizer)
-	assert.Equal(t, nil, err)
-	println(result.String())
-	assert.True(t, result.Equals(v.NewNil()))
-}
+	ok(t, parser.ListHead, `(1)`, vp.NewCons(
+		vp.NewInteger(1),
+		vp.NewNil(),
+	))
 
-func TestListPair(t *testing.T) {
-	tokenizer := tn("(1 . 2)")
-	result, err := parser.ListExpression(tokenizer)
-	assert.Equal(t, nil, err)
-	println(result.String())
-	assert.True(t, result.Equals(v.NewCons(v.NewInteger(1), v.NewInteger(2))))
-}
+	ok(t, parser.ListHead, `(1 2)`, vp.NewCons(
+		vp.NewInteger(1),
+		vp.NewCons(
+			vp.NewInteger(2),
+			vp.NewNil(),
+		),
+	))
 
-func TestString(t *testing.T) {
-	tr := tn(`"foo"`)
-	result, err := parser.StringExpression(tr)
-	assert.Equal(t, err, nil)
-	assert.True(t, result.Equals(v.NewString("foo")))
+	ok(t, parser.ListHead, `(1 . 2)`, vp.NewCons(
+		vp.NewInteger(1),
+		vp.NewInteger(2),
+	))
 }
