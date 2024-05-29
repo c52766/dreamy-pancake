@@ -20,13 +20,7 @@ func newLookaheadError(actual token.Token, expected ...token.TokenKind) error {
 }
 
 func (l *lookaheadError) Error() string {
-	return fmt.Sprintf(
-		"expected %v, but got %v(%v) at byte %v",
-		l.expected,
-		l.actual.Kind(),
-		l.actual.Value(),
-		l.actual.Position(),
-	)
+	return fmt.Sprintf("expected %v, but got %v", l.expected, l.actual)
 }
 
 type syntaxError struct {
