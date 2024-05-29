@@ -3,6 +3,7 @@ package interpreter
 import (
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/c52766/dreamy-pancake/interpreter/builtin"
 	v "github.com/c52766/dreamy-pancake/value"
@@ -73,7 +74,17 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		return arguments[0], nil
 
-	case "setq", "define":
+	case "setq":
+		fmt.Fprintf(
+			os.Stderr,
+			"%v: setq is deprecated and will be removed in future releases. Use define.\n",
+			v.NewCons(
+				v.NewSymbol(name),
+				valueutil.FromSlice(arguments),
+			),
+		)
+		fallthrough
+	case "define":
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf(justNArg, 2)
 		}
@@ -89,7 +100,17 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		return value, nil
 
 	// 字句スコープから変数を見つけ出し、その変数に値を代入する
-	case "setl", "update":
+	case "setl":
+		fmt.Fprintf(
+			os.Stderr,
+			"%v: setl is deprecated and will be removed in future releases. Use update.\n",
+			v.NewCons(
+				v.NewSymbol(name),
+				valueutil.FromSlice(arguments),
+			),
+		)
+		fallthrough
+	case "update":
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf(justNArg, 2)
 		}
