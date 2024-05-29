@@ -1,6 +1,7 @@
 package token
 
 import (
+	"fmt"
 	"strconv"
 )
 
@@ -73,6 +74,10 @@ type Token struct {
 	kind     TokenKind
 	value    any
 	position int
+}
+
+func (t Token) String() string {
+	return fmt.Sprintf("%v(value %v) at byte %v", t.kind, t.value, t.position)
 }
 
 var Zero = Token{kind: zero}
