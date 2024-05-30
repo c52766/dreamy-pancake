@@ -25,6 +25,7 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"cdr":        v.NewFunction(Cdr),
 	"<":          v.NewFunction(LessThan),
 	"<=":         v.NewFunction(LessThanOrEqualTo),
+	"typeof":     v.NewFunction(TypeOf),
 }
 
 func typeCheck(value *v.Value, type_ v.Type) error {
@@ -242,4 +243,12 @@ func LessThanOrEqualTo(args []*v.Value) (*v.Value, error) {
 	}
 
 	return v.NewTrue(), nil
+}
+
+func TypeOf(args []*v.Value) (*v.Value, error) {
+	if len(args) != 1 {
+		return nil, fmt.Errorf(justNArg, 1)
+	}
+
+	return v.NewSymbol(args[0].Type().String()), nil
 }
