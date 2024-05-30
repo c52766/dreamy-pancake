@@ -3,6 +3,7 @@ package interpreter
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 
 	"github.com/c52766/dreamy-pancake/interpreter/builtin"
@@ -17,7 +18,7 @@ type Computer struct {
 
 func New() *Computer {
 	return &Computer{
-		lexical:  [][]map[string]*v.Value{{{}}},
+		lexical:  [][]map[string]*v.Value{{maps.Clone(builtin.Functions)}},
 		resolver: func(_ string) ([]*v.Value, error) { return nil, errors.New("resolver not provided") },
 	}
 }
@@ -26,10 +27,8 @@ func (c *Computer) SetResolver(r Resolver) {
 	c.resolver = r
 }
 
+// Deprecated: no longer needed
 func (c *Computer) ImportBuiltin() {
-	for k, v := range builtin.Functions {
-		c.lexical[0][0][k] = v
-	}
 }
 
 func (c *Computer) AddGlobal(name string, value *v.Value) {

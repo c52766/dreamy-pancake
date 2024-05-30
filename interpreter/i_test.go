@@ -29,7 +29,6 @@ func runWithResolver(t *testing.T, program string, libraryName string, library s
 		}
 		return nil, errors.New("missing module")
 	})
-	i.ImportBuiltin()
 	var result *vp.Value
 	for _, e := range prog {
 		result, err = i.Eval(e)
