@@ -45,7 +45,6 @@ func main() {
 	}
 
 	c := interpreter.New()
-	c.ImportBuiltin()
 	dppath := os.Getenv("DPPATH")
 	if dppath == "" {
 		dppath = "."
