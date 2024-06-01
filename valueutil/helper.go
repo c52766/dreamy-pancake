@@ -104,7 +104,10 @@ func match(pattern, value_ *value.Value, dst map[string]*value.Value) error {
 		return match(pcons.Cdr, vcons.Cdr, dst)
 
 	case value.Symbol:
-		dst[pattern.AsSymbol()] = value_
+		name := pattern.AsSymbol()
+		if name != "_" {
+			dst[name] = value_
+		}
 		return nil
 
 	default:

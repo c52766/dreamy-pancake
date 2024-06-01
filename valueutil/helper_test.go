@@ -121,6 +121,10 @@ func TestMatch(t *testing.T) {
 	assert.Nil(t, err)
 	assert.True(t, m["foo"].Equals(v.NewInteger(1)))
 	assert.True(t, m["bar"].Equals(v.NewInteger(2)))
+
+	m, err = valueutil.Match(v.NewSymbol("_"), v.NewInteger(42))
+	assert.Nil(t, err)
+	assert.Equal(t, 0, len(m))
 }
 
 func TestIsNilTerminated(t *testing.T) {
