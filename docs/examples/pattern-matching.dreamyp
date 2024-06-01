@@ -1,0 +1,35 @@
+(define get-value (lambda ()
+    (cons 1 2)))
+
+(define cell (get-value))
+(define left (car cell))
+(define right (cdr cell))
+(print (+ left right)) ;=> 3
+
+; The previous expressions can be written as the following:
+(define (left . right) (get-value))
+(print (+ left right)) ;=> 3
+
+
+; Parameters is also patterns:
+(define my-car (lambda ((car . cdr))
+    car))
+(print (my-car (cons 1 2))) ;=> 1
+
+
+; conditionally
+(define sum (lambda (list)
+    ; match returns truthy value when the matching succeeded, falsy value otherwise.
+    (if (match (x . xs) list)
+        (+ x (sum xs))
+        0)))
+(print (sum '(1 2 3))) ;=> 6
+
+
+; as well as update:
+(print "update") ;=> update
+(define (state1 . state2) (cons 42 'foo))
+(print (to-string state1 state2)) ;=> 42 foo
+
+(update (state1 . state2) (cons 99 'bar))
+(print (to-string state1 state2)) ;=> 99 bar
