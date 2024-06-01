@@ -200,7 +200,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 	}
 }
 
-// 引数はvalue.Listでなければならない
+// 引数はvalue.Consでなければならない
 func (c *Computer) evalCall(list *v.Value) (*v.Value, error) {
 	cons := list.AsCons()
 	callee := cons.Car
