@@ -200,51 +200,51 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 	}
 }
 
-// 第1引数はvalue.Listでなければならない
-func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
-	// 引数部分をスライスに変換する(評価はまだしない)
-	argumentsValue, _ := valueutil.Cdr(list)
-	arguments, err := valueutil.ToSlice(argumentsValue)
+// 引数はvalue.Listでなければならない
+func (c *Computer) evalCall(list *v.Value) (*v.Value, error) {
+	if !valueutil.IsNilTerminated(list) {
+		return nil, fmt.Errorf("function calling should be ended with nil: %v", list)
+	}
+
+	cons := list.AsCons()
+	callee := cons.Car
+	rawArguments := cons.Cdr
+
+	// 特殊形式の判定
+	if name, ok := callee.IsSymbol(); ok {
+		args, _ := valueutil.IntoSlice(rawArguments)
+		result, err := c.evalSpecialForm(name, args)
+		if err != errUndefinedKeyword {
+			return result, err
+		}
+	}
+
+	// 引数を評価する
+	arguments, err := c.evalArguments(rawArguments)
 	if err != nil {
-		return nil, fmt.Errorf("cannot evaluate non-nil-terminated list %v", list)
+		return nil, err
 	}
 
-	// 先頭の要素は関数とみなされる
-	// まず特殊形式か確認し、違うなら評価後の値を関数とみなし実行する
-	calleeName, _ := valueutil.Car(list)
-	if symbol, ok := calleeName.IsSymbol(); ok {
-		result, err := c.evalSpecialForm(symbol, arguments)
-		if err == nil {
-			return result, nil
-		} else if err != errUndefinedKeyword {
-			return result, fmt.Errorf("special form %v: %w", symbol, err)
-		}
-	}
-
-	// 予約語でないことが確認できたので引数を評価する
-	for i := range arguments {
-		arguments[i], err = c.Eval(arguments[i])
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	function, err := c.Eval(calleeName)
+	function, err := c.Eval(callee)
 	if err != nil {
 		return nil, err
 	}
 
 	switch function.Type() {
 	case v.Function:
-		f, _ := function.IsFunction()
-		result, err := f(arguments)
+		fn := function.AsFunction()
+
+		argumentsSlice, _ := valueutil.IntoSlice(arguments)
+
+		result, err := fn(argumentsSlice)
+
 		if err != nil {
-			return nil, fmt.Errorf("%v: %w", calleeName, err)
+			return nil, fmt.Errorf("%v: %w", callee, err)
 		}
 		return result, nil
 
 	case v.Lambda:
-		l, _ := function.IsLambda()
+		l := function.AsLambda()
 
 		// スタックに領域を設ける
 		c.lexical = append(c.lexical, append(
@@ -256,25 +256,13 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			c.lexical = c.lexical[:len(c.lexical)-1]
 		}()
 
-		// 仮引数と同じ名前の変数に実引数を代入する
-		parameters, vla := valueutil.IntoSlice(l.Parameters)
-		if len(arguments) < len(parameters) {
-			if _, ok := vla.IsSymbol(); ok {
-				return nil, fmt.Errorf("%v: "+nOrMoreArg, calleeName, len(parameters))
-			} else {
-				return nil, fmt.Errorf("%v: "+justNArg, calleeName, len(parameters))
-			}
+		// 仮引数に実引数を代入する
+		matched, err := valueutil.Match(l.Parameters, arguments)
+		if err != nil {
+			return nil, fmt.Errorf("%v: %w", callee, err)
 		}
-		for i, param := range parameters {
-			name, ok := param.IsSymbol()
-			if !ok {
-				return nil, fmt.Errorf("%v: %v should be a symbol", calleeName, param)
-			}
-			c.lexicalLastLast()[name] = arguments[i]
-		}
-		if vlaName, ok := vla.IsSymbol(); ok {
-			c.lexicalLastLast()[vlaName] =
-				valueutil.FromSlice(arguments[len(parameters):])
+		for pName, aValue := range matched {
+			c.lexicalLastLast()[pName] = aValue
 		}
 
 		// コードを実行する
@@ -283,17 +271,40 @@ func (c *Computer) evalList(list *v.Value) (*v.Value, error) {
 			var err error
 			result, err = c.Eval(p)
 			if err != nil {
-				return nil, fmt.Errorf("%v: %w", calleeName, err)
+				return nil, fmt.Errorf("%v: %w", callee, err)
 			}
 		}
 		if result == nil {
-			panic(fmt.Sprintf("%v: len(LambdaValue.Program) == 0", calleeName))
+			panic(fmt.Sprintf("%v: len(LambdaValue.Program) == 0", callee))
 		}
 
 		return result, nil
 
 	default:
 		return nil, fmt.Errorf("%v (type %v) is not callable", function, function.Type().String())
+	}
+}
+
+// リストの要素それぞれを評価した新しいリストを返す。
+func (c *Computer) evalArguments(list *v.Value) (*v.Value, error) {
+	switch list.Type() {
+	case v.Cons:
+		cons := list.AsCons()
+
+		car, err := c.Eval(cons.Car)
+		if err != nil {
+			return nil, err
+		}
+
+		cdr, err := c.evalArguments(cons.Cdr)
+		if err != nil {
+			return nil, err
+		}
+
+		return v.NewCons(car, cdr), nil
+
+	default:
+		return list, nil
 	}
 }
 
@@ -316,7 +327,7 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 		return nil, fmt.Errorf("undefined variable %v", symbol)
 
 	case v.Cons:
-		return c.evalList(expression)
+		return c.evalCall(expression)
 	}
 
 	return nil, fmt.Errorf("failed to evaluate %v", expression)

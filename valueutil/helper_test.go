@@ -122,3 +122,19 @@ func TestMatch(t *testing.T) {
 	assert.True(t, m["foo"].Equals(v.NewInteger(1)))
 	assert.True(t, m["bar"].Equals(v.NewInteger(2)))
 }
+
+func TestIsNilTerminated(t *testing.T) {
+	assert.True(t, valueutil.IsNilTerminated(v.NewNil()))
+
+	assert.True(t, valueutil.IsNilTerminated(
+		v.NewCons(
+			v.NewTrue(),
+			v.NewCons(
+				v.NewTrue(),
+				v.NewNil(),
+			),
+		),
+	))
+
+	assert.False(t, valueutil.IsNilTerminated(v.NewTrue()))
+}

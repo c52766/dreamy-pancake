@@ -121,3 +121,16 @@ func Match(pattern, value_ *value.Value) (map[string]*value.Value, error) {
 		return nil, fmt.Errorf("matching %v to %v: %w", value_, pattern, err)
 	}
 }
+
+func IsNilTerminated(list *value.Value) bool {
+	switch list.Type() {
+	case value.Cons:
+		return IsNilTerminated(list.AsCons().Cdr)
+
+	case value.Nil:
+		return true
+
+	default:
+		return false
+	}
+}

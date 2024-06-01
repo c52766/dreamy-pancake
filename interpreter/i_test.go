@@ -92,6 +92,11 @@ func TestSpecialFormLambda(t *testing.T) {
 	v, e = run(t, "(setq fn (lambda a a)) (fn 2 3)")
 	assert.Equal(t, nil, e)
 	assert.True(t, v.Equals(valueutil.FromSlice([]*vp.Value{vp.NewInteger(2), vp.NewInteger(3)})))
+
+	// cons in cons
+	v, e = run(t, "(define fn (lambda ((a . b) c) (+ a b c))) (fn '(1 . 2) 4)")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewInteger(7)))
 }
 
 func TestSpecialFormSetL(t *testing.T) {
