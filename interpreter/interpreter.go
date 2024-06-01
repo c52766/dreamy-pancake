@@ -87,15 +87,18 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf(justNArg, 2)
 		}
-		name, ok := arguments[0].IsSymbol()
-		if !ok {
-			return nil, fmt.Errorf("%v is not Symbol", arguments[0])
-		}
+		pattern := arguments[0]
 		value, err := c.Eval(arguments[1])
 		if err != nil {
 			return nil, err
 		}
-		c.lexicalLastLast()[name] = value
+		m, err := valueutil.Match(pattern, value)
+		if err != nil {
+			return nil, err
+		}
+		for k, v := range m {
+			c.lexicalLastLast()[k] = v
+		}
 		return value, nil
 
 	// 字句スコープから変数を見つけ出し、その変数に値を代入する

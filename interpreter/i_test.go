@@ -56,6 +56,12 @@ func TestSpecialFormSetq(t *testing.T) {
 
 	_, e = run(t, "(setq 42 foo)")
 	assert.NotEqual(t, nil, e)
+
+	_, e = run(t, "(define 1 1)")
+	assert.Nil(t, e)
+
+	_, e = run(t, "(define (a) '(1 2 3))")
+	assert.NotNil(t, e)
 }
 
 func TestSpecialFormLambda(t *testing.T) {
