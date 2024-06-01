@@ -86,6 +86,16 @@ func TestTokenizerNextReturnsDot(t *testing.T) {
 	assert.Equal(t, 0, tn.Position())
 }
 
+func TestTokenizerNextReturnsKeyword(t *testing.T) {
+	tr := tokenizer.New("#t")
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.Keyword, tn.Kind())
+	assert.Equal(t, token.True, tn.Value().(token.KeywordKind))
+	assert.Equal(t, 0, tn.Position())
+}
+
 func TestTokenizerNextSkipsSpaces(t *testing.T) {
 	tr := tokenizer.New("    \t\t\t\t\t\n\n\n\n\n\n\n(")
 

@@ -29,6 +29,7 @@ func New(input string) *Tokenizer {
 var (
 	rInteger = regexp.MustCompile(`^[0-9]+`)
 	rSymbol  = regexp.MustCompile(`^[a-zA-Z_@%&*+/<=>^|-][a-zA-Z0-9_@%&*+/<=>^|-]*`)
+	rKeyword = regexp.MustCompile(`^#(t)`)
 )
 
 // ファイル先頭から数えたバイト数
@@ -106,6 +107,20 @@ func (t *Tokenizer) forceNext() (token.Token, error) {
 		pos := t.current()
 		t.input = t.input[len(s):]
 		return token.NewSymbol(pos, s), nil
+	}
+
+	if m := rKeyword.FindStringSubmatch(t.input); m != nil {
+		pos := t.current()
+
+		switch m[1] {
+		case "t":
+			t.input = t.input[len(m[0]):]
+			return token.NewKeyword(pos, token.True), nil
+
+		default:
+			// should be unreachable
+			panic(fmt.Errorf("invalid keyword %v", m[0]))
+		}
 	}
 
 	if t.input[0] == '"' {
