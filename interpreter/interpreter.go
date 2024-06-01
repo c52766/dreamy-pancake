@@ -116,23 +116,34 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		if len(arguments) != 2 {
 			return nil, fmt.Errorf(justNArg, 2)
 		}
-		name, ok := arguments[0].IsSymbol()
-		if !ok {
-			return nil, fmt.Errorf("%v is not Symbol", arguments[0])
-		}
+
+		pattern := arguments[0]
 		value, err := c.Eval(arguments[1])
 		if err != nil {
 			return nil, err
 		}
-		current := c.lexical[len(c.lexical)-1]
-		for i := len(current) - 1; 0 <= i; i-- {
-			_, ok := current[i][name]
-			if ok {
-				current[i][name] = value
-				return value, nil
-			}
+		matched, err := valueutil.Match(pattern, value)
+		if err != nil {
+			return nil, err
 		}
-		return nil, fmt.Errorf("undefined lexical variable %v", name)
+
+		current := c.lexical[len(c.lexical)-1]
+	outer:
+		for name, value := range matched {
+			// 字句スコープから変数を探す
+			for i := len(current) - 1; 0 <= i; i-- {
+				_, ok := current[i][name]
+
+				if ok {
+					// 見つかった
+					current[i][name] = value
+					continue outer
+				}
+			}
+			// 見つからなかった
+			return nil, fmt.Errorf("undefined variable %v", name)
+		}
+		return value, nil
 
 	case "lambda":
 		if len(arguments) < 2 {
