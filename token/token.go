@@ -37,6 +37,17 @@ const (
 
 	// Token.valueは使用しない
 	Dot
+
+	// Token.valueの型は
+	//	KeywordKind
+	Keyword
+)
+
+type KeywordKind int
+
+const (
+	InvalidKeyword KeywordKind = iota
+	True
 )
 
 func (t TokenKind) String() string {
@@ -64,6 +75,9 @@ func (t TokenKind) String() string {
 
 	case Dot:
 		return "Dot"
+
+	case Keyword:
+		return "Keyword"
 
 	default:
 		return strconv.Itoa(int(t))
@@ -114,6 +128,10 @@ func NewDot(pos int) Token {
 	return Token{kind: Dot, position: pos}
 }
 
+func NewKeyword(pos int, value KeywordKind) Token {
+	return Token{kind: Keyword, position: pos, value: value}
+}
+
 func (t Token) Kind() TokenKind {
 	return t.kind
 }
@@ -148,6 +166,14 @@ func (t Token) ExpectString() (string, bool) {
 	}
 
 	return t.value.(string), true
+}
+
+func (t Token) ExpectKeyword() (KeywordKind, bool) {
+	if t.kind != Keyword {
+		return InvalidKeyword, false
+	}
+
+	return t.value.(KeywordKind), true
 }
 
 func (t Token) Is(kind TokenKind) bool {
