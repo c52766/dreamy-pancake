@@ -93,3 +93,32 @@ func TestIntoSlice(t *testing.T) {
 	assert.True(t, l[1].Equals(v.NewInteger(2)))
 	assert.True(t, f.Equals(v.NewInteger(3)))
 }
+
+func TestMatch(t *testing.T) {
+	m, err := valueutil.Match(v.NewSymbol("foo"), v.NewInteger(42))
+	assert.Nil(t, err)
+	assert.True(t, m["foo"].Equals(v.NewInteger(42)))
+
+	_, err = valueutil.Match(v.NewInteger(42), v.NewInteger(42))
+	assert.Nil(t, err)
+
+	_, err = valueutil.Match(v.NewNil(), v.NewNil())
+	assert.Nil(t, err)
+
+	_, err = valueutil.Match(v.NewString("str"), v.NewInteger(42))
+	assert.NotNil(t, err)
+
+	_, err = valueutil.Match(v.NewFunction(nil), v.NewFunction(nil))
+	assert.NotNil(t, err)
+
+	_, err = valueutil.Match(v.NewLambda(nil, nil, nil), v.NewLambda(nil, nil, nil))
+	assert.NotNil(t, err)
+
+	m, err = valueutil.Match(
+		v.NewCons(v.NewSymbol("foo"), v.NewSymbol("bar")),
+		v.NewCons(v.NewInteger(1), v.NewInteger(2)),
+	)
+	assert.Nil(t, err)
+	assert.True(t, m["foo"].Equals(v.NewInteger(1)))
+	assert.True(t, m["bar"].Equals(v.NewInteger(2)))
+}

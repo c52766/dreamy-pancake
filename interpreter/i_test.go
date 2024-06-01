@@ -159,3 +159,27 @@ func TestSpecialFormEval(t *testing.T) {
 	assert.Nil(t, e)
 	assert.True(t, v.Equals(vp.NewSymbol("bar")))
 }
+
+func TestSpecialFormMatch(t *testing.T) {
+	v, e := run(t, "(match a 1)")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewTrue()))
+
+	v, e = run(t, "(match 1 1)")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewTrue()))
+
+	v, e = run(t, "(match 1 2)")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewNil()))
+
+	v, e = run(t, "(match (a . b) '(1 2 3)) b")
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewCons(
+		vp.NewInteger(2),
+		vp.NewCons(
+			vp.NewInteger(3),
+			vp.NewNil(),
+		),
+	)))
+}

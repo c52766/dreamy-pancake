@@ -173,6 +173,25 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		return c.Eval(value)
 
+	case "match":
+		if len(arguments) != 2 {
+			return nil, fmt.Errorf(justNArg, 2)
+		}
+		pattern := arguments[0]
+		value, err := c.Eval(arguments[1])
+		if err != nil {
+			return nil, err
+		}
+		matched, err := valueutil.Match(pattern, value)
+		if err == nil {
+			for k, v := range matched {
+				c.lexicalLastLast()[k] = v
+			}
+			return v.NewTrue(), nil
+		} else {
+			return v.NewNil(), nil
+		}
+
 	default:
 		return nil, errUndefinedKeyword
 	}

@@ -78,3 +78,46 @@ func FromBool(b bool) *value.Value {
 		return value.NewNil()
 	}
 }
+
+func match(pattern, value_ *value.Value, dst map[string]*value.Value) error {
+	const ERROR = "value %v does not match to pattern %v"
+
+	switch pattern.Type() {
+	case value.Integer, value.Function, value.Nil,
+		value.True, value.String, value.Lambda:
+		if value_.Equals(pattern) {
+			return nil
+		} else {
+			return fmt.Errorf(ERROR, value_, pattern)
+		}
+
+	case value.Cons:
+		pcons := pattern.AsCons()
+		vcons, ok := value_.IsCons()
+		if !ok {
+			return fmt.Errorf(ERROR, value_, pattern)
+		}
+
+		if err := match(pcons.Car, vcons.Car, dst); err != nil {
+			return err
+		}
+		return match(pcons.Cdr, vcons.Cdr, dst)
+
+	case value.Symbol:
+		dst[pattern.AsSymbol()] = value_
+		return nil
+
+	default:
+		panic(fmt.Sprintf("%v %v", pattern, value_))
+	}
+}
+
+func Match(pattern, value_ *value.Value) (map[string]*value.Value, error) {
+	dst := make(map[string]*value.Value)
+	err := match(pattern, value_, dst)
+	if err == nil {
+		return dst, nil
+	} else {
+		return nil, fmt.Errorf("matching %v to %v: %w", value_, pattern, err)
+	}
+}
