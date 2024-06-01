@@ -202,10 +202,6 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 
 // 引数はvalue.Listでなければならない
 func (c *Computer) evalCall(list *v.Value) (*v.Value, error) {
-	if !valueutil.IsNilTerminated(list) {
-		return nil, fmt.Errorf("function calling should be ended with nil: %v", list)
-	}
-
 	cons := list.AsCons()
 	callee := cons.Car
 	rawArguments := cons.Cdr
