@@ -33,3 +33,7 @@
 
 (update (state1 . state2) (cons 99 'bar))
 (print (to-string state1 state2)) ;=> 99 bar
+
+; Use only part of value with _
+(update (_ . state2) (cons 10 'qux))
+(print (to-string state1 state2)) ;=> 99 qux
