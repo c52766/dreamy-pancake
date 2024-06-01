@@ -8,6 +8,7 @@
 // Literal = INTEGER
 //         | SYMBOL
 //         | STRING
+//         | KEYWORD.True
 //
 // Quote = QUOTE Expression
 //
@@ -131,6 +132,7 @@ func Quote(tr tr) (v, error) {
 // = INTEGER
 // | SYMBOL
 // | STRING
+// | KEYWORD.True
 func Literal(tr tr) (v, error) {
 	initial, err := tr.Peek()
 	if err != nil {
@@ -156,8 +158,18 @@ func Literal(tr tr) (v, error) {
 		value, _ := initial.ExpectString()
 		return vp.NewString(value), nil
 
+	// Literal = KEYWORD.True
+	case token.Keyword:
+		switch s, _ := initial.ExpectKeyword(); s {
+		case token.True:
+			tr.Consume()
+			return vp.NewTrue(), nil
+		}
+
+		fallthrough
+
 	default:
-		return nil, newLookaheadError(initial, token.Integer, token.Symbol, token.String)
+		return nil, newLookaheadError(initial, token.Integer, token.Symbol, token.String, token.Keyword)
 	}
 }
 

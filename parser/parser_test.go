@@ -59,6 +59,9 @@ func TestLiteral(t *testing.T) {
 
 	// String
 	ok(t, parser.Literal, `"hello"`, vp.NewString("hello"))
+
+	// True
+	ok(t, parser.Literal, `#t`, vp.NewTrue())
 }
 
 func TestQuote(t *testing.T) {
