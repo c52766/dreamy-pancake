@@ -27,6 +27,11 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"<":          v.NewFunction(LessThan),
 	"<=":         v.NewFunction(LessThanOrEqualTo),
 	"typeof":     v.NewFunction(TypeOf),
+	"split":      v.NewFunction(Split),
+	"join":       v.NewFunction(Join),
+	"find":       v.NewFunction(Find),
+	"starts":     v.NewFunction(Starts),
+	"ends":       v.NewFunction(Ends),
 }
 
 func Print(args *v.Value) (*v.Value, error) {
@@ -268,4 +273,96 @@ func TypeOf(args *v.Value) (*v.Value, error) {
 	}
 
 	return v.NewSymbol(args.AsCons().Car.Type().String()), nil
+}
+
+func Split(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.String), tc.Just(v.String))
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	slice, _ := valueutil.IntoSlice(args)
+	separator := slice[0].AsString()
+	str := slice[1].AsString()
+
+	strings := strings.Split(str, separator)
+	values := []*v.Value{}
+	for _, s := range strings {
+		values = append(values, v.NewString(s))
+	}
+
+	return valueutil.FromSlice(values), nil
+}
+
+func Join(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.String), tc.All(tc.Just(v.String)))
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	slice, _ := valueutil.IntoSlice(args)
+	joiner := slice[0].AsString()
+	strs := slice[1]
+
+	buf := ""
+	for {
+		cons := strs.AsCons()
+		buf += cons.Car.AsString()
+
+		strs = cons.Cdr
+		if strs.Type() != v.Cons {
+			break
+		}
+
+		buf += joiner
+	}
+
+	return v.NewString(buf), nil
+}
+
+func Find(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.String), tc.Just(v.String))
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	slice, _ := valueutil.IntoSlice(args)
+	pattern := slice[0].AsString()
+	str := slice[1].AsString()
+
+	return v.NewInteger(int64(strings.Index(str, pattern))), nil
+}
+
+func Starts(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.String), tc.Just(v.String))
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	slice, _ := valueutil.IntoSlice(args)
+	pattern := slice[0].AsString()
+	str := slice[1].AsString()
+
+	if strings.HasPrefix(str, pattern) {
+		return v.NewTrue(), nil
+	}
+
+	return v.NewNil(), nil
+}
+
+func Ends(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.String), tc.Just(v.String))
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	slice, _ := valueutil.IntoSlice(args)
+	pattern := slice[0].AsString()
+	str := slice[1].AsString()
+
+	if strings.HasSuffix(str, pattern) {
+		return v.NewTrue(), nil
+	}
+
+	return v.NewNil(), nil
 }
