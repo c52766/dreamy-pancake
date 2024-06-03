@@ -221,8 +221,10 @@ func (c *Computer) evalCall(list *v.Value) (*v.Value, error) {
 	if name, ok := callee.IsSymbol(); ok {
 		args, _ := valueutil.IntoSlice(rawArguments)
 		result, err := c.evalSpecialForm(name, args)
-		if err != errUndefinedKeyword {
-			return result, err
+		if err == nil {
+			return result, nil
+		} else if err != errUndefinedKeyword {
+			return nil, fmt.Errorf("%v: %w", name, err)
 		}
 	}
 
