@@ -3,6 +3,7 @@ package builtin
 import (
 	"bufio"
 	"fmt"
+	"math/rand"
 	"os"
 	"strconv"
 	"strings"
@@ -32,6 +33,7 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"find":       v.NewFunction(Find),
 	"starts":     v.NewFunction(Starts),
 	"ends":       v.NewFunction(Ends),
+	"rand":       v.NewFunction(Rand),
 }
 
 func Print(args *v.Value) (*v.Value, error) {
@@ -365,4 +367,14 @@ func Ends(args *v.Value) (*v.Value, error) {
 	}
 
 	return v.NewNil(), nil
+}
+
+func Rand(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.Integer))
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	max := args.AsCons().Car.AsInteger()
+	return v.NewInteger(int64(rand.Int63n(max))), nil
 }
