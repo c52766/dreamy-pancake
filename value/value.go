@@ -59,7 +59,7 @@ type ConsCell struct {
 	Cdr *Value
 }
 
-type FunctionValue = func([]*Value) (*Value, error)
+type FunctionValue = func(*Value) (*Value, error)
 
 type LexicalScope = []map[string]*Value
 

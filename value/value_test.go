@@ -74,8 +74,7 @@ func TestValueEquals(t *testing.T) {
 	assert.False(t, v.NewInteger(1).Equals(v.NewInteger(2)))
 	assert.False(t, v.NewSymbol("a").Equals(v.NewSymbol("b")))
 	assert.False(t, v.NewInteger(1).Equals(v.NewSymbol("a")))
-	fn := func(v []*v.Value) (*v.Value, error) { return v[0], nil }
-	assert.False(t, v.NewFunction(fn).Equals(v.NewFunction(fn)))
+	assert.False(t, v.NewFunction(nil).Equals(v.NewFunction(nil)))
 }
 
 func TestValueIsInteger(t *testing.T) {
@@ -106,7 +105,7 @@ func TestValueIsCons(t *testing.T) {
 }
 
 func TestValueIsFunction(t *testing.T) {
-	_, ok := v.NewFunction(func(v []*v.Value) (*v.Value, error) { return v[0], nil }).IsFunction()
+	_, ok := v.NewFunction(nil).IsFunction()
 	assert.Equal(t, true, ok)
 
 	_, ok = v.NewNil().IsFunction()
@@ -174,7 +173,7 @@ func TestValueAsCons(t *testing.T) {
 
 func TestValueAsFunction(t *testing.T) {
 	assert.NotPanics(t, func() {
-		v.NewFunction(func(v []*v.Value) (*v.Value, error) { return nil, nil }).
+		v.NewFunction(nil).
 			AsFunction()
 	})
 

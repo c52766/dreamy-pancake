@@ -241,9 +241,7 @@ func (c *Computer) evalCall(list *v.Value) (*v.Value, error) {
 	case v.Function:
 		fn := function.AsFunction()
 
-		argumentsSlice, _ := valueutil.IntoSlice(arguments)
-
-		result, err := fn(argumentsSlice)
+		result, err := fn(arguments)
 
 		if err != nil {
 			return nil, fmt.Errorf("%v: %w", callee, err)

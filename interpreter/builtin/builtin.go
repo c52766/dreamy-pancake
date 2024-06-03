@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	tc "github.com/c52766/dreamy-pancake/typechecker"
 	v "github.com/c52766/dreamy-pancake/value"
 	"github.com/c52766/dreamy-pancake/valueutil"
 )
@@ -28,24 +29,11 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"typeof":     v.NewFunction(TypeOf),
 }
 
-func typeCheck(value *v.Value, type_ v.Type) error {
-	if value.Type() == type_ {
-		return nil
-	} else {
-		return fmt.Errorf("%v is not %v", value, type_)
-	}
-}
-
-const (
-	justNArg   = "too few or many arguments (%v argument(s) required)"
-	nOrMoreArg = "too few arguments (%v or more argument(s) required)"
-	nToMArg    = "too few or many arguments (%v..%v argument(s) required)"
-)
-
-func Print(args []*v.Value) (*v.Value, error) {
+func Print(args *v.Value) (*v.Value, error) {
+	values, _ := valueutil.IntoSlice(args)
 	bytes := 0
 
-	for _, a := range args {
+	for _, a := range values {
 		var s string
 		if value, ok := a.IsString(); ok {
 			s = value
@@ -63,13 +51,20 @@ func Print(args []*v.Value) (*v.Value, error) {
 	return v.NewInteger(int64(bytes)), nil
 }
 
-func Equals(args []*v.Value) (*v.Value, error) {
-	if len(args) < 2 {
+func Equals(args *v.Value) (*v.Value, error) {
+	pred := tc.All(tc.Any)
+	if err := pred(args); err != nil {
+		return nil, err
+	}
+
+	slice, _ := valueutil.IntoSlice(args)
+
+	if len(slice) < 2 {
 		return v.NewTrue(), nil
 	}
 
-	lhs := args[0]
-	for _, rhs := range args[1:] {
+	lhs := slice[0]
+	for _, rhs := range slice[1:] {
 		if !lhs.Equals(rhs) {
 			return v.NewNil(), nil
 		}
@@ -78,64 +73,69 @@ func Equals(args []*v.Value) (*v.Value, error) {
 	return v.NewTrue(), nil
 }
 
-func Add(args []*v.Value) (*v.Value, error) {
-	sum := int64(0)
-	for _, a := range args {
-		if err := typeCheck(args[0], v.Integer); err != nil {
-			return nil, err
-		}
-		i, _ := a.IsInteger()
-		sum += i
+func Add(args *v.Value) (*v.Value, error) {
+	pred := tc.All(tc.Just(v.Integer))
+	if err := pred(args); err != nil {
+		return nil, err
 	}
+
+	sum := int64(0)
+	for args.Type() == v.Cons {
+		cons := args.AsCons()
+		sum += cons.Car.AsInteger()
+		args = cons.Cdr
+	}
+
 	return v.NewInteger(sum), nil
 }
 
-func Sub(args []*v.Value) (*v.Value, error) {
-	if len(args) == 0 {
-		return nil, fmt.Errorf(nOrMoreArg, 1)
-	}
-
-	if err := typeCheck(args[0], v.Integer); err != nil {
+func Sub(args *v.Value) (*v.Value, error) {
+	pred := tc.AtLeast(1, tc.Just(v.Integer))
+	if err := pred(args); err != nil {
 		return nil, err
 	}
-	first, _ := args[0].IsInteger()
 
-	if len(args) == 1 {
+	slice, _ := valueutil.IntoSlice(args)
+	first := slice[0].AsInteger()
+
+	if len(slice) == 1 {
 		return v.NewInteger(-first), nil
 	}
 
-	for _, a := range args[1:] {
-		if err := typeCheck(a, v.Integer); err != nil {
-			return nil, err
-		}
-		i, _ := a.IsInteger()
-		first -= i
+	for _, a := range slice[1:] {
+		first -= a.AsInteger()
 	}
 	return v.NewInteger(first), nil
 }
 
-func Mul(args []*v.Value) (*v.Value, error) {
-	product := int64(1)
-	for _, a := range args {
-		if err := typeCheck(a, v.Integer); err != nil {
-			return nil, err
-		}
-		i, _ := a.IsInteger()
-		product *= i
+func Mul(args *v.Value) (*v.Value, error) {
+	pred := tc.All(tc.Just(v.Integer))
+	if err := pred(args); err != nil {
+		return nil, err
 	}
+
+	product := int64(1)
+	for args.Type() == v.Cons {
+		cons := args.AsCons()
+		product *= cons.Car.AsInteger()
+		args = cons.Cdr
+	}
+
 	return v.NewInteger(product), nil
 }
 
-func Input(args []*v.Value) (*v.Value, error) {
-	prompt := ""
-	if len(args) == 1 {
-		if err := typeCheck(args[0], v.String); err != nil {
-			return nil, err
-		}
-		prompt, _ = args[0].IsString()
-	} else if 1 < len(args) {
-		return nil, fmt.Errorf(nToMArg, 0, 1)
+func Input(args *v.Value) (*v.Value, error) {
+	pred := tc.OneOf(tc.Just(v.Nil), tc.List(tc.Just(v.String)))
+	idx, err := pred(args)
+	if err != nil {
+		return nil, err
 	}
+
+	prompt := ""
+	if idx == 1 {
+		prompt = args.AsCons().Car.AsString()
+	}
+
 	fmt.Fprint(os.Stdout, prompt)
 	r := bufio.NewReader(os.Stdin)
 	s, err := r.ReadString('\n')
@@ -145,110 +145,127 @@ func Input(args []*v.Value) (*v.Value, error) {
 	return v.NewString(strings.TrimSpace(s)), nil
 }
 
-func ToInteger(args []*v.Value) (*v.Value, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf(justNArg, 1)
-	}
-	value := args[0]
-	if err := typeCheck(value, v.String); err != nil {
+func ToInteger(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.String))
+	if err := pred(args); err != nil {
 		return nil, err
 	}
-	str, _ := value.IsString()
-	parsed, err := strconv.ParseInt(str, 10, 64)
-	return v.NewInteger(parsed), err
+
+	parsed, err := strconv.ParseInt(
+		args.AsCons().Car.AsString(),
+		10,
+		64,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return v.NewInteger(parsed), nil
 }
 
-func ToString(args []*v.Value) (*v.Value, error) {
-	if len(args) == 0 {
-		return nil, fmt.Errorf(nOrMoreArg, 1)
+func ToString(args *v.Value) (*v.Value, error) {
+	pred := tc.AtLeast(1, tc.Any)
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
 	buf := ""
-	for _, a := range args {
+	for args.Type() == v.Cons {
+		cons := args.AsCons()
+
 		var s string
-		if value, ok := a.IsString(); ok {
+		if value, ok := cons.Car.IsString(); ok {
 			s = value
 		} else {
-			s = a.String()
+			s = cons.Car.String()
 		}
 
 		buf += " " + s
+		args = cons.Cdr
 	}
 	return v.NewString(buf[1:]), nil
 }
 
-func Cons(args []*v.Value) (*v.Value, error) {
-	if len(args) != 2 {
-		return nil, fmt.Errorf(justNArg, 2)
+func Cons(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Any, tc.Any)
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
-	return v.NewCons(args[0], args[1]), nil
+	car := args.AsCons().Car
+	cdr := args.AsCons().Cdr.AsCons().Car
+
+	return v.NewCons(car, cdr), nil
 }
 
-func Car(args []*v.Value) (*v.Value, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf(justNArg, 1)
+func Car(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.Cons))
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
-	return valueutil.Car(args[0])
+	return args.AsCons().Car.AsCons().Car, nil
 }
 
-func Cdr(args []*v.Value) (*v.Value, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf(justNArg, 1)
+func Cdr(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Just(v.Cons))
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
-	return valueutil.Cdr(args[0])
+	return args.AsCons().Car.AsCons().Cdr, nil
 }
 
-func LessThan(args []*v.Value) (*v.Value, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf(nOrMoreArg, 2)
+func LessThan(args *v.Value) (*v.Value, error) {
+	pred := tc.AtLeast(2, tc.Just(v.Integer))
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
 	lhs := int64(-9223372036854775808)
 
-	for _, rhsV := range args {
-		rhs, ok := rhsV.IsInteger()
-		if !ok {
-			return nil, fmt.Errorf("%v is not Integer", rhs)
-		}
+	for args.Type() == v.Cons {
+		cons := args.AsCons()
+		rhs := cons.Car.AsInteger()
 
 		if lhs >= rhs {
 			return v.NewNil(), nil
 		}
+
 		lhs = rhs
+		args = cons.Cdr
 	}
 
 	return v.NewTrue(), nil
 }
 
-func LessThanOrEqualTo(args []*v.Value) (*v.Value, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf(nOrMoreArg, 2)
+func LessThanOrEqualTo(args *v.Value) (*v.Value, error) {
+	pred := tc.AtLeast(2, tc.Just(v.Integer))
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
 	lhs := int64(-9223372036854775808)
 
-	for _, rhsV := range args {
-		rhs, ok := rhsV.IsInteger()
-		if !ok {
-			return nil, fmt.Errorf("%v is not Integer", rhs)
-		}
+	for args.Type() == v.Cons {
+		cons := args.AsCons()
+		rhs := cons.Car.AsInteger()
 
 		if lhs > rhs {
 			return v.NewNil(), nil
 		}
+
 		lhs = rhs
+		args = cons.Cdr
 	}
 
 	return v.NewTrue(), nil
 }
 
-func TypeOf(args []*v.Value) (*v.Value, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf(justNArg, 1)
+func TypeOf(args *v.Value) (*v.Value, error) {
+	pred := tc.List(tc.Any)
+	if err := pred(args); err != nil {
+		return nil, err
 	}
 
-	return v.NewSymbol(args[0].Type().String()), nil
+	return v.NewSymbol(args.AsCons().Car.Type().String()), nil
 }
