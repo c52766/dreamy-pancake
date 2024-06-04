@@ -206,6 +206,19 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 			return v.NewNil(), nil
 		}
 
+	case "variables":
+		if len(arguments) != 0 {
+			return nil, fmt.Errorf(justNArg, 0)
+		}
+		variables := []*v.Value{}
+		for name, value := range c.lexicalLastLast() {
+			variables = append(
+				variables,
+				v.NewCons(v.NewSymbol(name), value),
+			)
+		}
+		return valueutil.FromSlice(variables), nil
+
 	default:
 		return nil, errUndefinedKeyword
 	}
