@@ -199,3 +199,35 @@ func TestValueAsLambda(t *testing.T) {
 		v.NewNil().AsLambda()
 	})
 }
+
+func TestPrettyPrint(t *testing.T) {
+	assert.Equal(
+		t,
+		`("12345678901234567890"
+ ("12345678901234567890"
+  "12345678901234567890"
+  "12345678901234567890"
+  "12345678901234567890"
+  ("12345678901234567890" "12345678901234567890" "12345678901234567890"))
+ (a----b----c----d----e----f----g----h----
+  . a----b----c----d----e----f----g----h----))`,
+		valueutil.FromSlice([]*v.Value{
+			v.NewString("12345678901234567890"),
+			valueutil.FromSlice([]*v.Value{
+				v.NewString("12345678901234567890"),
+				v.NewString("12345678901234567890"),
+				v.NewString("12345678901234567890"),
+				v.NewString("12345678901234567890"),
+				valueutil.FromSlice([]*v.Value{
+					v.NewString("12345678901234567890"),
+					v.NewString("12345678901234567890"),
+					v.NewString("12345678901234567890"),
+				}),
+			}),
+			v.NewCons(
+				v.NewSymbol("a----b----c----d----e----f----g----h----"),
+				v.NewSymbol("a----b----c----d----e----f----g----h----"),
+			),
+		}).PrettyPrint(),
+	)
+}

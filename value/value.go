@@ -3,6 +3,7 @@ package value
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 type Type int
@@ -154,6 +155,51 @@ func (v *Value) String() string {
 	}
 
 	panic(fmt.Sprintf("invalid _Type value %v", v.type_))
+}
+
+func prettyPrint(v *Value, indent int) string {
+	if s := v.String(); indent*2+len([]rune(s)) < 80 {
+		return s
+	}
+
+	switch v.type_ {
+	case Cons:
+		cons := v.AsCons()
+		buf := fmt.Sprintf(
+			"(%v",
+			prettyPrint(cons.Car, indent+1),
+		)
+
+		v = cons.Cdr
+		for v.type_ == Cons {
+			cons := v.AsCons()
+
+			buf += fmt.Sprintf(
+				"\n%s%v",
+				strings.Repeat(" ", indent+1),
+				prettyPrint(cons.Car, indent+1),
+			)
+			v = cons.Cdr
+		}
+
+		if v.type_ != Nil {
+			buf += fmt.Sprintf(
+				"\n%s. %v",
+				strings.Repeat(" ", indent+1),
+				prettyPrint(v, indent+1),
+			)
+		}
+
+		buf += ")"
+		return buf
+
+	default:
+		return v.String()
+	}
+}
+
+func (v *Value) PrettyPrint() string {
+	return prettyPrint(v, 0)
 }
 
 func (lhs *Value) Equals(rhs *Value) bool {
