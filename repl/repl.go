@@ -47,14 +47,14 @@ func Run(c *interpreter.Computer, in io.Reader, out io.Writer) {
 
 		prog, err := parser.Program(tokenizer.New(buf))
 		if err != nil {
-			fmt.Fprintln(out, err)
+			fmt.Fprintln(out, "\x1b[31merror\x1b[m:", err)
 		} else {
 			for _, expr := range prog {
 				value, err := c.Eval(expr)
 				if err != nil {
-					fmt.Fprintln(out, "error:", err)
+					fmt.Fprintln(out, "\x1b[31merror\x1b[m:", err)
 				} else {
-					fmt.Fprintf(out, "=> %v\n", value)
+					fmt.Fprintf(out, "=> %v\n", value.ColoredString())
 				}
 			}
 		}
