@@ -165,44 +165,38 @@ func (v *Value) String() string {
 }
 
 func prettyPrint(v *Value, indent int) string {
-	if s := v.String(); indent*2+len([]rune(s)) < 80 {
+	if s := v.String(); v.type_ != Cons || indent*2+len([]rune(s)) < 80 {
 		return s
 	}
 
-	switch v.type_ {
-	case Cons:
+	cons := v.AsCons()
+	buf := fmt.Sprintf(
+		"(%v",
+		prettyPrint(cons.Car, indent+1),
+	)
+
+	v = cons.Cdr
+	for v.type_ == Cons {
 		cons := v.AsCons()
-		buf := fmt.Sprintf(
-			"(%v",
+
+		buf += fmt.Sprintf(
+			"\n%s%v",
+			strings.Repeat(" ", indent+1),
 			prettyPrint(cons.Car, indent+1),
 		)
-
 		v = cons.Cdr
-		for v.type_ == Cons {
-			cons := v.AsCons()
-
-			buf += fmt.Sprintf(
-				"\n%s%v",
-				strings.Repeat(" ", indent+1),
-				prettyPrint(cons.Car, indent+1),
-			)
-			v = cons.Cdr
-		}
-
-		if v.type_ != Nil {
-			buf += fmt.Sprintf(
-				"\n%s. %v",
-				strings.Repeat(" ", indent+1),
-				prettyPrint(v, indent+1),
-			)
-		}
-
-		buf += ")"
-		return buf
-
-	default:
-		return v.String()
 	}
+
+	if v.type_ != Nil {
+		buf += fmt.Sprintf(
+			"\n%s. %v",
+			strings.Repeat(" ", indent+1),
+			prettyPrint(v, indent+1),
+		)
+	}
+
+	buf += ")"
+	return buf
 }
 
 func (v *Value) PrettyPrint() string {
