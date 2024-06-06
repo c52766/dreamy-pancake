@@ -2,6 +2,7 @@ package value
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -114,26 +115,26 @@ func (v *Value) Value() any {
 	return v.value
 }
 
-func (v *Value) String() string {
+func (v *Value) ColoredString() string {
 	switch v.type_ {
 	case Integer:
-		return strconv.FormatInt(v.value.(int64), 10)
+		return fmt.Sprintf("\x1b[32m%v\x1b[m", strconv.FormatInt(v.value.(int64), 10))
 
 	case Symbol:
-		return v.value.(string)
+		return fmt.Sprintf("\x1b[36m%v\x1b[m", v.value.(string))
 
 	case Function:
-		return "<function>"
+		return "\x1b[35m<function>\x1b[m"
 
 	case Nil:
-		return "<nil>"
+		return "\x1b[34m<nil>\x1b[m"
 
 	case True:
-		return "<true>"
+		return "\x1b[34m<true>\x1b[m"
 
 	case Cons:
 		head := v.AsCons()
-		buf := "(" + head.Car.String()
+		buf := "(" + head.Car.ColoredString()
 
 		for {
 			if head.Cdr.IsNil() {
@@ -141,20 +142,26 @@ func (v *Value) String() string {
 			}
 			cons, ok := head.Cdr.IsCons()
 			if !ok {
-				return buf + " . " + head.Cdr.String() + ")"
+				return buf + " . " + head.Cdr.ColoredString() + ")"
 			}
-			buf += " " + cons.Car.String()
+			buf += " " + cons.Car.ColoredString()
 			head = cons
 		}
 
 	case String:
-		return strconv.Quote(v.value.(string))
+		return fmt.Sprintf("\x1b[33m%#v\x1b[m", v.value.(string))
 
 	case Lambda:
-		return "<lambda>"
+		return "\x1b[35m<lambda>\x1b[m"
 	}
 
 	panic(fmt.Sprintf("invalid _Type value %v", v.type_))
+}
+
+var colorPattern = regexp.MustCompile(`\x1b\[[0-9]*m`)
+
+func (v *Value) String() string {
+	return colorPattern.ReplaceAllString(v.ColoredString(), "")
 }
 
 func prettyPrint(v *Value, indent int) string {
