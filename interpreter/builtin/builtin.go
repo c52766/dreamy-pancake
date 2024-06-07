@@ -310,7 +310,10 @@ func Join(args *v.Value) (*v.Value, error) {
 
 	buf := ""
 	for {
-		cons := strs.AsCons()
+		cons, ok := strs.IsCons()
+		if !ok {
+			break
+		}
 		buf += cons.Car.AsString()
 
 		strs = cons.Cdr
