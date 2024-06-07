@@ -330,9 +330,6 @@ func (c *Computer) evalArguments(list *v.Value) (*v.Value, error) {
 
 func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 	switch expression.Type() {
-	case v.Integer, v.Function, v.Nil, v.String, v.True, v.Lambda:
-		return expression, nil
-
 	case v.Symbol:
 		symbol, _ := expression.IsSymbol()
 
@@ -348,7 +345,8 @@ func (c *Computer) Eval(expression *v.Value) (*v.Value, error) {
 
 	case v.Cons:
 		return c.evalCall(expression)
-	}
 
-	return nil, fmt.Errorf("failed to evaluate %v", expression)
+	default:
+		return expression, nil
+	}
 }
