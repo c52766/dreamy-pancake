@@ -83,14 +83,6 @@ func match(pattern, value_ *value.Value, dst map[string]*value.Value) error {
 	const ERROR = "value %v does not match to pattern %v"
 
 	switch pattern.Type() {
-	case value.Integer, value.Function, value.Nil,
-		value.True, value.String, value.Lambda:
-		if value_.Equals(pattern) {
-			return nil
-		} else {
-			return fmt.Errorf(ERROR, value_, pattern)
-		}
-
 	case value.Cons:
 		pcons := pattern.AsCons()
 		vcons, ok := value_.IsCons()
@@ -111,7 +103,11 @@ func match(pattern, value_ *value.Value, dst map[string]*value.Value) error {
 		return nil
 
 	default:
-		panic(fmt.Sprintf("%v %v", pattern, value_))
+		if value_.Equals(pattern) {
+			return nil
+		} else {
+			return fmt.Errorf(ERROR, value_, pattern)
+		}
 	}
 }
 
