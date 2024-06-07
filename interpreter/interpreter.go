@@ -305,7 +305,6 @@ func (c *Computer) evalCall(list *v.Value) (*v.Value, error) {
 	}
 }
 
-// リストの要素それぞれを評価した新しいリストを返す。
 func (c *Computer) evalArguments(list *v.Value) (*v.Value, error) {
 	switch list.Type() {
 	case v.Cons:
@@ -324,7 +323,14 @@ func (c *Computer) evalArguments(list *v.Value) (*v.Value, error) {
 		return v.NewCons(car, cdr), nil
 
 	default:
-		return list, nil
+		cdr, err := c.Eval(list)
+		if err != nil {
+			return nil, err
+		}
+		if cdr.Type() == v.Cons {
+			return c.evalArguments(cdr)
+		}
+		return cdr, nil
 	}
 }
 

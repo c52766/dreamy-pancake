@@ -194,3 +194,14 @@ func TestSpecialFormMatch(t *testing.T) {
 		),
 	)))
 }
+
+func TestEvaluateCons(t *testing.T) {
+	v, e := run(t, `(- 2 1)`)
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewInteger(1)))
+
+	// spread
+	v, e = run(t, `(define list '(2 1)) (- . list)`)
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewInteger(1)))
+}
