@@ -1,7 +1,7 @@
 ; This expression prints "12345"
-(if (equals 'foo 'bar)
+(if (= 'foo 'bar)
     (print 12345)
     (print 67890))
 
 ; You can also use if in arguments
-(print (if (equals 'foo 'bar) 12345 67890))
+(print (if (= 'foo 'bar) 12345 67890))

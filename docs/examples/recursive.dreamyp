@@ -1,4 +1,4 @@
-(setq fact (lambda (x)
+(define fact (lambda (x)
     (if (= x 1)
         1
         (* x (fact (- x 1))))))
@@ -7,7 +7,7 @@
 
 
 
-(setq fib (lambda (x)
+(define fib (lambda (x)
     (if (= x 0) 0
     (if (= x 1) 1
     (+

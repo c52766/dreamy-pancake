@@ -1,6 +1,6 @@
 ; See exe.dreamyp for infomation.
 
-(setq i 0)
+(define i 0)
 
-(setq next (lambda ()
-    (setl i (+ 1 i))))
+(define next (lambda ()
+    (update i (+ 1 i))))

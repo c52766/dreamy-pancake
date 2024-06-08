@@ -1,4 +1,4 @@
 ; See exe.dreamyp for infomation.
 
-(setq calculate (lambda (a fn b)
+(define calculate (lambda (a fn b)
     (fn a b)))

@@ -1,24 +1,24 @@
-(setq new-counter (lambda (initial)
-    (setq value initial)
+(define new-counter (lambda (initial)
+    (define value initial)
     (lambda ()
-        (setl value (+ value 1)))))
-(setq counter (new-counter 0))
+        (update value (+ value 1)))))
+(define counter (new-counter 0))
 (print (counter)) ;=> 1
 (print (counter)) ;=> 2
 (print (counter)) ;=> 3
 
-(setq call-twice (lambda (f)
+(define call-twice (lambda (f)
     (lambda ()
         (f)
         (f))))
-(setq counter2 (call-twice counter))
+(define counter2 (call-twice counter))
 (print (counter2)) ;=> 5
 (print (counter2)) ;=> 7
 (print (counter2)) ;=> 9
 
 (print (counter))  ;=> 10
 
-(setq call-me-three-times (lambda (foo)
+(define call-me-three-times (lambda (foo)
     (lambda ()
         (lambda () foo))))
 (print    call-me-three-times      ) ;=> <lambda>
