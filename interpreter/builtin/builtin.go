@@ -36,6 +36,8 @@ var Functions map[string]*v.Value = map[string]*v.Value{
 	"rand":       v.NewFunction(Rand),
 	"pretty":     v.NewFunction(Pretty),
 	"pp":         v.NewFunction(PP),
+	"list":       v.NewFunction(List),
+	"begin":      v.NewFunction(Begin),
 }
 
 func Print(args *v.Value) (*v.Value, error) {
@@ -405,4 +407,22 @@ func PP(args *v.Value) (*v.Value, error) {
 			v.NewNil(),
 		),
 	)
+}
+
+func List(args *v.Value) (*v.Value, error) {
+	return args, nil
+}
+
+func Begin(args *v.Value) (*v.Value, error) {
+	result := v.NewNil()
+
+	for {
+		cons, ok := args.IsCons()
+		if !ok {
+			return result, nil
+		}
+
+		result = cons.Car
+		args = cons.Cdr
+	}
 }

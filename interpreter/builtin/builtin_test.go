@@ -197,3 +197,19 @@ func TestPretty(t *testing.T) {
 func TestPP(t *testing.T) {
 	assert.True(t, success(t, `(pp "foo")`).Equals(v.NewInteger(6)))
 }
+
+func TestList(t *testing.T) {
+	assert.True(t, success(t, `(list)`).Equals(v.NewNil()))
+	assert.True(t, success(t, `(list 1 2)`).Equals(v.NewCons(
+		v.NewInteger(1),
+		v.NewCons(
+			v.NewInteger(2),
+			v.NewNil(),
+		),
+	)))
+}
+
+func TestBegin(t *testing.T) {
+	assert.True(t, success(t, `(begin)`).Equals(v.NewNil()))
+	assert.True(t, success(t, `(begin 1 2)`).Equals(v.NewInteger(2)))
+}
