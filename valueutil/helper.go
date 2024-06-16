@@ -62,7 +62,11 @@ func IntoSlice(v *value.Value) (cars []*value.Value, finalCdr *value.Value) {
 }
 
 func FromSlice(slice []*value.Value) *value.Value {
-	head := value.NewNil()
+	return FromSliceWithTerminal(slice, value.NewNil())
+}
+
+func FromSliceWithTerminal(slice []*value.Value, terminal *value.Value) *value.Value {
+	head := terminal
 
 	for i := len(slice) - 1; 0 <= i; i-- {
 		head = value.NewCons(slice[i], head)

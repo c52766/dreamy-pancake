@@ -65,6 +65,20 @@ func TestFromSlice(t *testing.T) {
 	))
 }
 
+func TestFromSliceWithTerminal(t *testing.T) {
+	slice := []*v.Value{v.NewInteger(1), v.NewInteger(2)}
+	list := valueutil.FromSliceWithTerminal(slice, v.NewInteger(3))
+	assert.True(t, list.Equals(
+		v.NewCons(
+			v.NewInteger(1),
+			v.NewCons(
+				v.NewInteger(2),
+				v.NewInteger(3),
+			),
+		),
+	))
+}
+
 func TestIntoSlice(t *testing.T) {
 	list := v.NewCons(
 		v.NewInteger(1),
