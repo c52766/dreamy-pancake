@@ -205,3 +205,39 @@ func TestEvaluateCons(t *testing.T) {
 	assert.Nil(t, e)
 	assert.True(t, v.Equals(vp.NewInteger(1)))
 }
+
+func TestQuasiquote(t *testing.T) {
+	v, e := run(t, `(quasiquote 1)`)
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewInteger(1)))
+
+	v, e = run(t, `(quasiquote (+ 1 2))`)
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewCons(
+		vp.NewSymbol("+"),
+		vp.NewCons(
+			vp.NewInteger(1),
+			vp.NewCons(
+				vp.NewInteger(2),
+				vp.NewNil(),
+			),
+		),
+	)))
+
+	v, e = run(t, `(quasiquote (unquote (+ 1 2)))`)
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewInteger(3)))
+
+	v, e = run(t, `(quasiquote (+ 1 (unquote (+ 1 1))))`)
+	assert.Nil(t, e)
+	assert.True(t, v.Equals(vp.NewCons(
+		vp.NewSymbol("+"),
+		vp.NewCons(
+			vp.NewInteger(1),
+			vp.NewCons(
+				vp.NewInteger(2),
+				vp.NewNil(),
+			),
+		),
+	)))
+}

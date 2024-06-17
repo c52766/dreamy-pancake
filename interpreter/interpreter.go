@@ -177,7 +177,7 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 		}
 		return v.NewNil(), nil
 
-	case "eval":
+	case "eval", "unquote":
 		if len(arguments) != 1 {
 			return nil, fmt.Errorf(justNArg, 1)
 		}
@@ -218,6 +218,12 @@ func (c *Computer) evalSpecialForm(name string, arguments []*v.Value) (*v.Value,
 			)
 		}
 		return valueutil.FromSlice(variables), nil
+
+	case "quasiquote":
+		if len(arguments) != 1 {
+			return nil, fmt.Errorf(justNArg, 1)
+		}
+		return c.evalQuasiquote(arguments[0])
 
 	default:
 		return nil, errUndefinedKeyword
@@ -331,6 +337,36 @@ func (c *Computer) evalArguments(list *v.Value) (*v.Value, error) {
 			return c.evalArguments(cdr)
 		}
 		return cdr, nil
+	}
+}
+
+func (c *Computer) evalQuasiquote(argument *v.Value) (*v.Value, error) {
+	switch argument.Type() {
+	case v.Cons:
+		cons := argument.AsCons()
+		if sym, ok := cons.Car.IsSymbol(); ok && sym == "unquote" {
+			return c.Eval(argument)
+		} else {
+			elements := []*v.Value{}
+
+			head := argument
+			for head.Type() == v.Cons {
+				cons := head.AsCons()
+
+				evaluated, err := c.evalQuasiquote(cons.Car)
+				if err != nil {
+					return nil, err
+				}
+				elements = append(elements, evaluated)
+
+				head = cons.Cdr
+			}
+
+			return valueutil.FromSliceWithTerminal(elements, head), nil
+		}
+
+	default:
+		return argument, nil
 	}
 }
 
