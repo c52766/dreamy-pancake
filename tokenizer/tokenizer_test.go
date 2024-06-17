@@ -86,6 +86,24 @@ func TestTokenizerNextReturnsDot(t *testing.T) {
 	assert.Equal(t, 0, tn.Position())
 }
 
+func TestTokenizerNextReturnsQuasiquote(t *testing.T) {
+	tr := tokenizer.New("`")
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.Quasiquote, tn.Kind())
+	assert.Equal(t, 0, tn.Position())
+}
+
+func TestTokenizerNextReturnsUnquote(t *testing.T) {
+	tr := tokenizer.New(",")
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.Unquote, tn.Kind())
+	assert.Equal(t, 0, tn.Position())
+}
+
 func TestTokenizerNextReturnsKeyword(t *testing.T) {
 	tr := tokenizer.New("#t")
 
