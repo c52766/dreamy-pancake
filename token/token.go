@@ -41,6 +41,12 @@ const (
 	// Token.valueの型は
 	//	KeywordKind
 	Keyword
+
+	// Token.valueは使用しない
+	Quasiquote
+
+	// Token.valueは使用しない
+	Unquote
 )
 
 type KeywordKind int
@@ -78,6 +84,12 @@ func (t TokenKind) String() string {
 
 	case Keyword:
 		return "Keyword"
+
+	case Quasiquote:
+		return "Quasiquote"
+
+	case Unquote:
+		return "Unquote"
 
 	default:
 		return strconv.Itoa(int(t))
@@ -130,6 +142,14 @@ func NewDot(pos int) Token {
 
 func NewKeyword(pos int, value KeywordKind) Token {
 	return Token{kind: Keyword, position: pos, value: value}
+}
+
+func NewQuasiquote(pos int) Token {
+	return Token{kind: Quasiquote, position: pos}
+}
+
+func NewUnquote(pos int) Token {
+	return Token{kind: Unquote, position: pos}
 }
 
 func (t Token) Kind() TokenKind {
