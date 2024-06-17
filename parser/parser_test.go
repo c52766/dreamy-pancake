@@ -74,6 +74,26 @@ func TestQuote(t *testing.T) {
 	))
 }
 
+func TestQuasiquote(t *testing.T) {
+	ok(t, parser.Quote, "`42", vp.NewCons(
+		vp.NewSymbol("quasiquote"),
+		vp.NewCons(
+			vp.NewInteger(42),
+			vp.NewNil(),
+		),
+	))
+}
+
+func TestUnquote(t *testing.T) {
+	ok(t, parser.Quote, ",42", vp.NewCons(
+		vp.NewSymbol("unquote"),
+		vp.NewCons(
+			vp.NewInteger(42),
+			vp.NewNil(),
+		),
+	))
+}
+
 func TestList(t *testing.T) {
 	ok(t, parser.ListHead, `()`, vp.NewNil())
 

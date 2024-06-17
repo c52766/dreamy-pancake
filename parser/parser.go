@@ -11,6 +11,8 @@
 //         | KEYWORD.True
 //
 // Quote = QUOTE Expression
+//       | QUASIQUOTE Expression
+//       | UNQUOTE Expression
 //
 // ListHead = LEFTPAREN ListBody
 //
@@ -102,17 +104,34 @@ func Expression(tr tr) (v, error) {
 }
 
 // = QUOTE Expression
+// | QUASIQUOTE Expression
+// | UNQUOTE Expression
 func Quote(tr tr) (v, error) {
 	initial, err := tr.Peek()
 	if err != nil {
 		return nil, err
 	}
 
-	// QUOTE
-	if initial.Kind() != token.Quote {
-		return nil, newLookaheadError(initial, token.Quote)
+	var symbol string
+	switch initial.Kind() {
+	// Quote = QUOTE Expression
+	case token.Quote:
+		tr.Consume()
+		symbol = "quote"
+
+	// Quote = QUASIQUOTE Expression
+	case token.Quasiquote:
+		tr.Consume()
+		symbol = "quasiquote"
+
+	// Quote = UNQUOTE Expression
+	case token.Unquote:
+		tr.Consume()
+		symbol = "unquote"
+
+	default:
+		return nil, newLookaheadError(initial, token.Quote, token.Quasiquote, token.Unquote)
 	}
-	tr.Consume()
 
 	// Expression
 	expr, err := Expression(tr)
@@ -121,7 +140,7 @@ func Quote(tr tr) (v, error) {
 	}
 
 	return vp.NewCons(
-		vp.NewSymbol("quote"),
+		vp.NewSymbol(symbol),
 		vp.NewCons(
 			expr,
 			vp.NewNil(),
