@@ -123,6 +123,15 @@ func TestTokenizerNextSkipsSpaces(t *testing.T) {
 	assert.Equal(t, 16, tn.Position())
 }
 
+func TestTokenizerNextSkipsACarriageReturn(t *testing.T) {
+	tr := tokenizer.New("\r(")
+
+	tn, err := tr.Consume()
+	assert.Equal(t, nil, err)
+	assert.Equal(t, token.LeftParen, tn.Kind())
+	assert.Equal(t, 1, tn.Position())
+}
+
 func TestTokenizerNextReturnsMultipleTokens(t *testing.T) {
 	tr := tokenizer.New("(add 1 2)")
 

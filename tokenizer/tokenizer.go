@@ -44,7 +44,7 @@ func (t *Tokenizer) skipSpaces() {
 		}
 
 		switch t.input[0] {
-		case ' ', '\t', '\n':
+		case ' ', '\t', '\r', '\n':
 			t.input = t.input[1:]
 
 		case ';':
