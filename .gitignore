@@ -19,6 +19,10 @@
 
 !*.dreamyp
 
+!docs/**/*.txt
+!docs/demo.tape
+!docs/demo.gif
+
 # !Makefile
 
 # ...even if they are in subdirectories
